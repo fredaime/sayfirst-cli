@@ -22,7 +22,7 @@ import sys
 from collections.abc import Sequence
 from typing import TextIO
 
-from . import exit_codes
+from . import exit_codes, render
 from .instrument import designation, manifest
 from .instrument.designation import shipped_packs as shipped_packs
 
@@ -77,11 +77,13 @@ def _list(stdout: TextIO, stderr: TextIO) -> int:
         try:
             pack = manifest.read_pack(directory)
         except manifest.PackInvalid as invalid:
-            stderr.write(f"invalid {directory}: {invalid}\n")
+            stderr.write(f"invalid {render.escape(directory)}: {render.escape(invalid)}\n")
             unread += 1
             continue
         capabilities = " ".join(dict.fromkeys(point.capability for point in pack.points))
-        stdout.write(f"{pack.name} {capabilities} {directory}\n")
+        stdout.write(
+            f"{render.escape(pack.name)} {render.escape(capabilities)} {render.escape(directory)}\n"
+        )
     return exit_codes.EXIT_MISUSE if unread else 0
 
 
@@ -101,7 +103,7 @@ def _check(named: str, stdout: TextIO, stderr: TextIO) -> int:
 
         harness.inner_events(pack)  # which reads `uninterposed_events` first
     except manifest.PackInvalid as invalid:
-        stderr.write(f"{invalid}\n")
+        stderr.write(f"{render.escape(invalid)}\n")
         return exit_codes.EXIT_MISUSE
-    stdout.write(f"ok {pack.name}\n")
+    stdout.write(f"ok {render.escape(pack.name)}\n")
     return 0

@@ -121,7 +121,7 @@ def main(
     stderr = err or sys.stderr
     forwarded = list(sys.argv[1:] if argv is None else argv)
     if forwarded and forwarded[0] in RESERVED:
-        stderr.write(f"{RESERVED[forwarded[0]]}\n")
+        stderr.write(f"{render.escape(RESERVED[forwarded[0]])}\n")
         return exit_codes.EXIT_MISUSE
     parser = build_parser()
     arguments = parser.parse_args(forwarded)
@@ -131,7 +131,7 @@ def main(
         # A word spelled like an interpreter that names none this client can run
         # in. Nothing was handed over and no program started, so it is the
         # invocation's mistake, like every other refusal before the hand-off.
-        stderr.write(f"{misuse}\n")
+        stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     return _run(arguments, stdout, stderr)
 
@@ -222,7 +222,7 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
             # The designation as it was TYPED, not as it was resolved: with more than
             # one `--pack` the sentence alone does not say which one to fix, and
             # a resolved path is not what the reader has in their shell history.
-            stderr.write(f"{named}: {invalid}\n")
+            stderr.write(f"{render.escape(named)}: {render.escape(invalid)}\n")
             return exit_codes.EXIT_MISUSE
     try:
         address = reads.address_of(arguments)
@@ -233,7 +233,7 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
             scope=arguments.scope,
         )
     except ProfileMisuse as invalid:
-        stderr.write(f"{invalid}\n")
+        stderr.write(f"{render.escape(invalid)}\n")
         return exit_codes.EXIT_MISUSE
     _say_an_empty_default(address, stderr)
     try:
@@ -251,7 +251,7 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         # engine will not install, an execution module that will not load, a
         # target that names no program. The program has not started, so this is
         # the invocation's mistake and not an outcome about an effect.
-        stderr.write(f"{misuse}\n")
+        stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     except engine.EngineMisuse as misuse:
         # A point naming an attribute a module does not have, discovered inside
@@ -262,7 +262,7 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         # `-m` name that resolves to a package with no `__main__`. Uncaught, it
         # reached a shell as a traceback and exit 1, this client's published
         # code for « deny », over a mistake the plane was never asked about.
-        stderr.write(f"{misuse}\n")
+        stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     except SocketClientProblem as failure:
         # Raised while the connection was being arranged, so no question was
@@ -320,7 +320,7 @@ def _say_an_empty_default(address: ProfileAddress, stderr: TextIO) -> None:
     """
     if address.defaulted and not Path(address.path).exists():
         stderr.write(
-            f"{address.looked_at()}\n"
+            f"{render.escape(address.looked_at())}\n"
             f"nothing is there now, so an effect these packs name will fail closed; "
             f"`sayfirst-daemon up --quickstart` starts a control plane at that address\n"
         )

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from sayfirst_cli import exit_codes, main, packs_cmd
+from sayfirst_cli import exit_codes, main, packs_cmd, render
 from sayfirst_cli.instrument import designation, manifest
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -284,7 +284,8 @@ def test_a_capability_the_ask_schema_refuses_is_named_with_the_schemas_own_rule(
     assert code == exit_codes.EXIT_MISUSE
     assert str(broken) in err
     assert manifest.ASK_REQUEST_SCHEMA in err
-    assert manifest.capability_rule().stated in err
+    # Prose escapes a backslash (render.escape), so the pattern is compared as it is shown.
+    assert render.escape(manifest.capability_rule().stated) in err
     assert f"subprocess process.spawn {good}" in out, "a broken pack silenced the readable ones"
     assert "Traceback" not in err
 

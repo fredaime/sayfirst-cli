@@ -6,6 +6,14 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- Text output no longer writes raw control or bidirectional characters. Every
+  value the control plane or a file supplies (a `correlation`, a `reason`, a
+  bundle member, a file name) goes through one function, `render.escape`,
+  before it is written in prose, on standard output and standard error alike:
+  C0 (tab, carriage return and newline included), DEL, C1, U+2028, U+2029,
+  U+061C, U+200E-U+200F, U+202A-U+202E, U+2066-U+2069 and isolated surrogates
+  are written as `\n`, `\r`, `\t`, `\xNN` or `\uNNNN`, and a backslash is
+  doubled. `--json` output is unchanged.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,

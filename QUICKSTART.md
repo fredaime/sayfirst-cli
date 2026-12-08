@@ -447,6 +447,15 @@ chain: sequence 23, entry_hash ee313608e9c4f09b747c7ec9ac5d817e0945bbeb7b9f267f7
 Every read is itself recorded: `history`, `explain`, `trace` and `export` each
 append an entry to the chain, so one extra command of yours adds one entry.
 
+Prose output shows every value the control plane or a file supplied with the
+characters a terminal would obey written out instead: control characters
+(including tab, carriage return and newline inside a value), DEL, the C1
+range, the line and paragraph separators and the bidirectional controls
+appear as `\n`, `\r`, `\t`, `\xNN` or `\uNNNN`, and a backslash is doubled so
+that `\\x1b` always means a literal backslash followed by `x1b`. Accents,
+emoji and spaces are left alone. `--json` is not prose and is not changed: it
+carries the value exactly, and the standard JSON encoder escapes it.
+
 A bundle exported while the daemon's current epoch is open is checked as far as
 it can be and says so — the chain is intact and the manifest recomputes, but
 coverage is `unknown`, and the command exits `7`, « could not check », not

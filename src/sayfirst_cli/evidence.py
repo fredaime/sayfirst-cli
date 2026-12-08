@@ -163,10 +163,10 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
     except OSError as failure:
         # A path this process cannot even look at (too long, in a directory
         # it may not search) is unusable, and nothing has been asked yet.
-        err.write(f"cannot use: {arguments.out}: {failure}\n")
+        err.write(f"cannot use: {render.escape(arguments.out)}: {render.escape(failure)}\n")
         return exit_codes.EXIT_MISUSE
     if taken:
-        err.write(f"refusing to overwrite: {arguments.out}\n")
+        err.write(f"refusing to overwrite: {render.escape(arguments.out)}\n")
         return exit_codes.EXIT_MISUSE
     connection = reads.open_connection(arguments, err)
     if isinstance(connection, int):
@@ -190,7 +190,9 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
                 # nested past what the encoder can write fails in. Nothing is
                 # saved and nothing is checked: « could not check », with the
                 # reason — never a traceback, whose status 1 is « deny ».
-                err.write(f"could not save: {arguments.out}: {failure}\n")
+                err.write(
+                    f"could not save: {render.escape(arguments.out)}: {render.escape(failure)}\n"
+                )
                 return exit_codes.EXIT_COULD_NOT_CHECK
             try:
                 # Exclusive creation also refuses a path created while the
@@ -198,7 +200,9 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
                 with path.open("x", encoding="utf-8") as saved:
                     saved.write(contents)
             except OSError as failure:
-                err.write(f"could not save: {arguments.out}: {failure}\n")
+                err.write(
+                    f"could not save: {render.escape(arguments.out)}: {render.escape(failure)}\n"
+                )
                 return exit_codes.EXIT_MISUSE
             try:
                 # The bundle is saved either way. A verifier that cannot read
@@ -233,7 +237,7 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
 
             def write_saved(document: Mapping[str, object], stream: TextIO) -> None:
                 _write_export_check(bundle, local, stream)
-                stream.write(f"saved: {document['saved']} ({count} entries)\n")
+                stream.write(f"saved: {render.escape(document['saved'])} ({count} entries)\n")
 
             reads.finish(
                 Answered(document, CONTRACT_GENERATION),
@@ -344,9 +348,11 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             condition = served.get("condition") if isinstance(served, Mapping) else None
             overall = local.overall if local is not None else render.NOT_STATED
             out.write(
-                f"{path.name} {bundle['scope']} {bundle['from_sequence']}.."
-                f"{to_sequence if to_sequence is not None else 'open'} "
-                f"served:{condition if condition is not None else 'none'} local:{overall}\n"
+                f"{render.escape(path.name)} {render.escape(bundle['scope'])} "
+                f"{render.escape(bundle['from_sequence'])}.."
+                f"{'open' if to_sequence is None else render.escape(to_sequence)} "
+                f"served:{'none' if condition is None else render.escape(condition)} "
+                f"local:{render.escape(overall)}\n"
             )
     if arguments.json:
         render.write_json(
@@ -358,7 +364,7 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             out,
         )
     elif not bundles:
-        out.write(f"no bundles in {arguments.directory}\n")
+        out.write(f"no bundles in {render.escape(arguments.directory)}\n")
     if exit_codes.EXIT_CHECK_FAILED in codes:
         return exit_codes.EXIT_CHECK_FAILED
     if exit_codes.EXIT_COULD_NOT_CHECK in codes:
@@ -445,7 +451,8 @@ def _merged_verdict(verdicts: Sequence[Mapping[str, object]]) -> dict[str, objec
 def _write_entries(entries: Sequence[Mapping[str, object]], out: TextIO) -> None:
     for entry in entries:
         out.write(
-            f"{entry['sequence']} {entry['kind']} {entry['connection_id']} {entry['entry_hash']}\n"
+            f"{render.escape(entry['sequence'])} {render.escape(entry['kind'])} "
+            f"{render.escape(entry['connection_id'])} {render.escape(entry['entry_hash'])}\n"
         )
     out.flush()
 
@@ -453,36 +460,41 @@ def _write_entries(entries: Sequence[Mapping[str, object]], out: TextIO) -> None
 def _write_history(document: Mapping[str, object], out: TextIO) -> None:
     # Entries have already been written as each page arrived.
     next_from = document["pages"][-1]["next_from"]
-    out.write(f"next_from: {'none' if next_from is None else next_from}\n")
+    out.write(f"next_from: {'none' if next_from is None else render.escape(next_from)}\n")
 
 
 def _write_audit(document: Mapping[str, object], out: TextIO) -> None:
     served, local = document["served"], document["local_check"]
-    out.write(f"verification: {served['condition']}\n")
+    out.write(f"verification: {render.escape(served['condition'])}\n")
     if served.get("sequence") is not None:
-        out.write(f"verification.sequence: {served['sequence']}\n")
+        out.write(f"verification.sequence: {render.escape(served['sequence'])}\n")
     # A verdict merged from several pages says how many, on a line of its own:
     # « intact » over one page and over nine are not the same claim, and the
     # count is this client's, so it is not written as a member of the verdict.
     # One page needs no count, and the JSON envelope carries `pages` either way.
     if document["pages"] > 1:
-        out.write(f"pages: {document['pages']}\n")
-    out.write(f"local_check: {local['condition']}\n")
+        out.write(f"pages: {render.escape(document['pages'])}\n")
+    out.write(f"local_check: {render.escape(local['condition'])}\n")
     # `version` belongs beside the other three: a chain the verifier could not
     # judge because it holds no reader for the recipe an entry declares names
     # that recipe here, and nowhere else in the prose. Without it the line
     # reads « unverifiable » and leaves the reader nothing to go and find.
     for member in ("sequence", "expected", "found", "version"):
         if local.get(member) is not None:
-            out.write(f"local_check.{member}: {local[member]}\n")
+            out.write(f"local_check.{member}: {render.escape(local[member])}\n")
     for gap in served["declared_gaps"]:
-        out.write(f"gap: sequence {gap['sequence']} reason {gap['reason']} count {gap['count']}\n")
+        out.write(
+            f"gap: sequence {render.escape(gap['sequence'])} "
+            f"reason {render.escape(gap['reason'])} count {render.escape(gap['count'])}\n"
+        )
     for grade in served["grades"]:
-        out.write(f"grade: {grade['connection_id']} {grade['grade']}\n")
+        out.write(
+            f"grade: {render.escape(grade['connection_id'])} {render.escape(grade['grade'])}\n"
+        )
     if served["condition"] != local["condition"]:
         out.write(
-            f"finding: the plane says {served['condition']}, "
-            f"the local check says {local['condition']}\n"
+            f"finding: the plane says {render.escape(served['condition'])}, "
+            f"the local check says {render.escape(local['condition'])}\n"
         )
 
 
@@ -630,7 +642,9 @@ def _list_entry(
     else:
         bundles.append({"file": name, "could_not_check": reason})
     if not as_json:
-        out.write(f"{name} {'not a bundle' if reason is None else 'could not check'}\n")
+        out.write(
+            f"{render.escape(name)} {'not a bundle' if reason is None else 'could not check'}\n"
+        )
 
 
 def _could_not_check_entry(
@@ -643,7 +657,7 @@ def _could_not_check_entry(
     """
     codes.add(exit_codes.EXIT_COULD_NOT_CHECK)
     if not arguments.json:
-        err.write(f"could not check: {path}: {failure}\n")
+        err.write(f"could not check: {render.escape(path)}: {render.escape(failure)}\n")
     return str(failure)
 
 
@@ -675,20 +689,22 @@ def _could_not_check(
             err,
         )
     else:
-        err.write(f"{message}\n")
+        err.write(f"{render.escape(message)}\n")
     return exit_codes.EXIT_COULD_NOT_CHECK
 
 
 def _write_export_check(bundle: object, local: ExportVerdict, out: TextIO) -> None:
     """The same offline check accompanies an audit and a newly saved export."""
-    out.write(f"local_check: {local.overall}\n")
+    out.write(f"local_check: {render.escape(local.overall)}\n")
     if local.manifest_hash_recomputes is None:
         version = bundle.get("manifest_version") if isinstance(bundle, Mapping) else None
-        manifest = f"unknown version {version if version is not None else render.NOT_STATED}"
+        said = render.NOT_STATED if version is None else render.escape(version)
+        manifest = f"unknown version {said}"
     else:
         manifest = "recomputes" if local.manifest_hash_recomputes else "does not recompute"
-    out.write(f"manifest: {manifest}\n")
-    out.write(f"chain: {local.chain.condition if local.chain is not None else render.NOT_STATED}\n")
+    out.write(f"manifest: {render.escape(manifest)}\n")
+    held = render.NOT_STATED if local.chain is None else render.escape(local.chain.condition)
+    out.write(f"chain: {held}\n")
     if local.chain is not None:
         # Where the range stopped being what it claims, and — for a chain this
         # verifier could not judge — which recipe a reader has to go and find.
@@ -697,13 +713,15 @@ def _write_export_check(bundle: object, local: ExportVerdict, out: TextIO) -> No
         for member in ("sequence", "expected", "found", "version"):
             said = getattr(local.chain, member, None)
             if said is not None:
-                out.write(f"chain.{member}: {said}\n")
-    out.write(f"coverage: {local.coverage}\n")
+                out.write(f"chain.{member}: {render.escape(said)}\n")
+    out.write(f"coverage: {render.escape(local.coverage)}\n")
     for issue in local.issues:
-        out.write(f"issue: {issue}\n")
+        out.write(f"issue: {render.escape(issue)}\n")
     served = bundle.get("verification") if isinstance(bundle, Mapping) else None
     condition = served.get("condition") if isinstance(served, Mapping) else None
-    out.write(f"verification: {condition if condition is not None else render.NOT_STATED}\n")
+    out.write(
+        f"verification: {render.NOT_STATED if condition is None else render.escape(condition)}\n"
+    )
 
 
 COMMANDS: Final[dict[str, Callable[..., int]]] = {

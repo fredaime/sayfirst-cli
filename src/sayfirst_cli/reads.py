@@ -224,7 +224,7 @@ def open_connection(arguments: argparse.Namespace, stderr: TextIO) -> VerifiedCo
             scope=arguments.scope,
         )
     except ProfileMisuse as misuse:
-        stderr.write(f"{misuse}\n")
+        stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     try:
         return connect(profile, timeout=READ_TIMEOUT)
@@ -248,7 +248,7 @@ def say_where_it_looked(
     writes, and a sentence beside it would break the reader it was asked for.
     """
     if address.defaulted and not getattr(arguments, "json", False):
-        stderr.write(f"{address.looked_at()}\n")
+        stderr.write(f"{render.escape(address.looked_at())}\n")
 
 
 def finish(
