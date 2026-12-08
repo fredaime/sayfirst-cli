@@ -842,7 +842,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         packs = [manifest.read_pack(path) for path in configured.packs]
     except manifest.PackInvalid as misuse:
         _write_outcome(configured.outcome, INVOCATION_REFUSED, str(misuse))
-        sys.stderr.write(f"{render.escape(misuse)}\n")
+        sys.stderr.write(f"{render.escape(misuse, backslash=False)}\n")
         return exit_codes.EXIT_MISUSE
     try:
         connection = connect(configured.profile, timeout=reads.READ_TIMEOUT)

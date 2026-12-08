@@ -77,7 +77,9 @@ def _list(stdout: TextIO, stderr: TextIO) -> int:
         try:
             pack = manifest.read_pack(directory)
         except manifest.PackInvalid as invalid:
-            stderr.write(f"invalid {render.escape(directory)}: {render.escape(invalid)}\n")
+            stderr.write(
+                f"invalid {render.escape(directory)}: {render.escape(invalid, backslash=False)}\n"
+            )
             unread += 1
             continue
         capabilities = " ".join(dict.fromkeys(point.capability for point in pack.points))
@@ -103,7 +105,7 @@ def _check(named: str, stdout: TextIO, stderr: TextIO) -> int:
 
         harness.inner_events(pack)  # which reads `uninterposed_events` first
     except manifest.PackInvalid as invalid:
-        stderr.write(f"{render.escape(invalid)}\n")
+        stderr.write(f"{render.escape(invalid, backslash=False)}\n")
         return exit_codes.EXIT_MISUSE
     stdout.write(f"ok {render.escape(pack.name)}\n")
     return 0

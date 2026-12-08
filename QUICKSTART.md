@@ -450,10 +450,15 @@ append an entry to the chain, so one extra command of yours adds one entry.
 Prose output shows every value the control plane or a file supplied with the
 characters a terminal would obey written out instead: control characters
 (including tab, carriage return and newline inside a value), DEL, the C1
-range, the line and paragraph separators and the bidirectional controls
-appear as `\n`, `\r`, `\t`, `\xNN` or `\uNNNN`, and a backslash is doubled so
-that `\\x1b` always means a literal backslash followed by `x1b`. Accents,
-emoji and spaces are left alone. `--json` is not prose and is not changed: it
+range, the line and paragraph separators, the bidirectional controls, the
+invisible U+200B, U+2060, U+FEFF and U+FFF9-U+FFFB and the tag block
+U+E0000-U+E007F appear as `\n`, `\r`, `\t`, `\xNN`, `\uNNNN` or `\UNNNNNNNN`,
+and a backslash is doubled so that `\\x1b` always means a literal backslash
+followed by `x1b`. Accents, emoji, spaces and the joiners U+200C and U+200D are
+left alone. Member names are escaped like values. Pack diagnostics leave
+backslashes as they are, so a quoted pattern reads as published. What the
+governed program itself writes (its output, its `sys.exit` message) is relayed
+as written. `--json` is not prose and is not changed: it
 carries the value exactly, and the standard JSON encoder escapes it.
 
 A bundle exported while the daemon's current epoch is open is checked as far as

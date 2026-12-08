@@ -25,14 +25,19 @@ from typing import TextIO
 NOT_STATED = "not stated"
 
 
-#: Every character a terminal acts on or a reader can be misled by, and the
-#: backslash that the escapes themselves use. C0 (with TAB, CR and LF), DEL, C1,
-#: the line and paragraph separators, the Arabic letter mark, the directional
-#: marks, embeddings, overrides and isolates, and the surrogates no UTF-8 stream
-#: can carry. Printable text, accents, emoji and spaces are not in the set.
-_UNSAFE = re.compile(
-    "[\\\\\x00-\x1f\x7f-\x9f\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff]"
+#: Every character a terminal acts on or a reader (or a model reading the
+#: output) can be misled by: C0 (with TAB, CR and LF), DEL, C1, the line and
+#: paragraph separators, the Arabic letter mark, the directional marks,
+#: embeddings, overrides and isolates, the invisible U+200B, U+2060, U+FEFF and
+#: U+FFF9-U+FFFB, the tag block U+E0000-U+E007F (invisible, able to hide an
+#: instruction), and the surrogates no UTF-8 stream can carry. U+200C and
+#: U+200D are NOT in the set: some scripts and emoji sequences need them.
+_UNSAFE_CHARACTERS = (
+    "\x00-\x1f\x7f-\x9f\u2028\u2029\u061c\u200b\u200e\u200f\u202a-\u202e\u2060"
+    "\u2066-\u2069\ufeff\ufff9-\ufffb\U000e0000-\U000e007f\ud800-\udfff"
 )
+_UNSAFE = re.compile(f"[\\\\{_UNSAFE_CHARACTERS}]")
+_UNSAFE_KEEPING_BACKSLASH = re.compile(f"[{_UNSAFE_CHARACTERS}]")
 _SHORT = {"\\": "\\\\", "\t": "\\t", "\r": "\\r", "\n": "\\n"}
 
 
@@ -41,21 +46,30 @@ def _escaped(found: re.Match[str]) -> str:
     if character in _SHORT:
         return _SHORT[character]
     code = ord(character)
-    return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}"
+    if code < 0x100:
+        return f"\\x{code:02x}"
+    return f"\\u{code:04x}" if code < 0x10000 else f"\\U{code:08x}"
 
 
-def escape(value: object) -> str:
+def escape(value: object, *, backslash: bool = True) -> str:
     """A value as text a terminal shows and cannot obey: the one rule for prose.
 
     Every value a daemon or a file supplies is written in prose through this
     function and no other (`--json` is not prose: `json.dumps` escapes by
     itself). A character in the unsafe set is written as a visible escape: `\\n`
     `\\r` `\\t` for the three whitespace controls, `\\xNN` for the rest below
-    U+0100 and `\\uNNNN` above it; the backslash itself is doubled, so a literal
-    `\\x1b` in a value cannot be mistaken for an escaped ESC. Everything else is
-    left as it is.
+    U+0100, `\\uNNNN` up to U+FFFF and `\\UNNNNNNNN` above; the backslash itself
+    is doubled, so a literal `\\x1b` in a value cannot be mistaken for an escaped
+    ESC. Everything else is left as it is.
+
+    `backslash=False` leaves the backslash alone. It is for a sentence this
+    client composed around a value, where the client's own words (a pattern it
+    quotes) are shown plainly; the pack diagnostics use it. The output of the
+    governed program itself is not a value of the control plane or of a file and
+    is relayed as it was written.
     """
-    return _UNSAFE.sub(_escaped, str(value))
+    pattern = _UNSAFE if backslash else _UNSAFE_KEEPING_BACKSLASH
+    return pattern.sub(_escaped, str(value))
 
 
 def verification_document(
@@ -152,7 +166,7 @@ def write_record(document: Mapping[str, object], stream: TextIO) -> None:
     )
     for key in (*order, *sorted(document.keys() - set(order))):
         if key in document:
-            stream.write(f"{key}: {_stated(document[key])}\n")
+            stream.write(f"{escape(key)}: {_stated(document[key])}\n")
 
 
 def write_chain_position(position: Mapping[str, object], stream: TextIO) -> None:

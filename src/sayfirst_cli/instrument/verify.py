@@ -230,7 +230,7 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
             manifest.read_pack(directory)
         except manifest.PackInvalid as invalid:
             # The designation as it was TYPED, for the reason `commands.py` gives.
-            stderr.write(f"{render.escape(named)}: {render.escape(invalid)}\n")
+            stderr.write(f"{render.escape(named)}: {render.escape(invalid, backslash=False)}\n")
             return exit_codes.EXIT_MISUSE
         directories.append(str(directory))
     try:
@@ -248,7 +248,7 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         # Built and thrown away: the harness builds its own from the same
         # members, and a profile that cannot say what it must verify is a
         # mistake worth reporting before a second interpreter is started.
-        stderr.write(f"{render.escape(invalid)}\n")
+        stderr.write(f"{render.escape(invalid, backslash=False)}\n")
         return exit_codes.EXIT_MISUSE
     with tempfile.TemporaryDirectory(prefix="sayfirst-verify-") as directory:
         report = Path(directory) / REPORT_FILE

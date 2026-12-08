@@ -54,7 +54,6 @@ from sayfirst_boundary import Boundary
 from sayfirst_contract.binding.http_unix_socket.client import SocketClient
 from sayfirst_contract.transport.socket_client import SocketProfile, expected_principal_uid
 
-from .. import render
 from . import follow
 from .engine import Engine, EngineMisuse
 from .manifest import Pack
@@ -577,5 +576,5 @@ def _ending(code: object, err: TextIO) -> int:
         return 0
     if isinstance(code, int):
         return int(code)
-    err.write(f"{render.escape(code)}\n")
+    err.write(f"{code}\n")
     return 1

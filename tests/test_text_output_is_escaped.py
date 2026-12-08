@@ -120,3 +120,89 @@ def test_json_stays_faithful_and_valid(tmp_path: Path) -> None:
 )
 def test_escape_is_visible_unambiguous_and_leaves_ordinary_text(raw: object, escaped: str) -> None:
     assert render.escape(raw) == escaped
+
+
+# -- keys, the boundary's outcomes, and what is deliberately left as written ---------------
+
+
+HOSTILE_KEY = "zz\x1b[3A\x1b[2K\rcapability: docs.read\x1b[3B\r\u202e\U000e0041"
+
+
+@pytest.mark.parametrize("verb", ["explain", "trace"])
+def test_a_member_name_the_daemon_invents_is_escaped(tmp_path: Path, verb: str) -> None:
+    from documents import chain_page
+
+    record = {**decision_record(), HOSTILE_KEY: "x"}
+    routes = {"/decisions/": (200, record), "/scopes/": (200, chain_page(found=True))}
+    with answering_by_path(tmp_path / "d.sock", routes) as address:
+        code, stdout, stderr = run(
+            verb, "--scope", "team-ops", "--decision", "decision-1", "--socket", str(address)
+        )
+    assert code == 0
+    assert "zz\\x1b[3A\\x1b[2K\\rcapability: docs.read" in stdout
+    assert_inert(stdout, stderr)
+
+
+def _refused_run(tmp_path: Path, status: int, document: dict[str, object]) -> tuple[int, str]:
+    from canned_daemon import answering
+    from governed_programs import SPAWNING_APP, instrument, plant_spawn_pack
+
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "app.py").write_text(SPAWNING_APP, encoding="utf-8")
+    pack = plant_spawn_pack(tmp_path)
+    with answering(tmp_path / "d.sock", status, document) as address:
+        finished = instrument(
+            "run", "--pack", str(pack), "--socket", str(address), "--scope", "local",
+            "--", "app.py", cwd=tree,
+        )  # fmt: skip
+    return finished.returncode, finished.stderr
+
+
+def test_a_refusal_raised_into_the_program_is_escaped_and_keeps_its_code(tmp_path: Path) -> None:
+    problem = {
+        "contract_generation": 1,
+        "code": "request_malformed",
+        "message": f"bad{HOSTILE}",
+        "retryable": False,
+    }
+    code, stderr = _refused_run(tmp_path, 400, problem)
+    assert code == 3
+    assert "Traceback (most recent call last):" in stderr
+    assert "request_malformed" in stderr
+    assert_inert(stderr)
+
+
+def test_a_denial_raised_into_the_program_is_escaped_and_keeps_its_code(tmp_path: Path) -> None:
+    record = {
+        **decision_record(),
+        "capability": "process.spawn",
+        "scope": "local",
+        "decision_ref": f"d{HOSTILE}",
+    }
+    code, stderr = _refused_run(tmp_path, 200, record)
+    assert code == 1
+    assert "Denied" in stderr
+    assert_inert(stderr)
+
+
+def test_the_tag_block_and_the_invisible_marks_are_escaped_and_the_joiners_are_not() -> None:
+    assert render.escape("\U000e0041\u200b\u2060\ufeff\ufff9\ufffb") == (
+        "\\U000e0041\\u200b\\u2060\\ufeff\\ufff9\\ufffb"
+    )
+    assert render.escape("\u200c\u200d") == "\u200c\u200d"
+    assert render.escape("C:\\data", backslash=False) == "C:\\data"
+
+
+def test_the_programs_own_exit_message_is_relayed_as_it_was_written(tmp_path: Path) -> None:
+    from governed_programs import instrument, plant_spawn_pack
+
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "app.py").write_text('raise SystemExit("one\\ttwo\\nC:\\\\data")\n', encoding="utf-8")
+    finished = instrument(
+        "run", "--pack", str(plant_spawn_pack(tmp_path)), "--socket",
+        str(tmp_path / "absent.sock"), "--scope", "local", "--", "app.py", cwd=tree,
+    )  # fmt: skip
+    assert finished.returncode == 1
+    assert finished.stderr == "one\ttwo\nC:\\data\n"
