@@ -16,8 +16,14 @@ declares; a release with no section fails the gate.
   surrogates are written as `\n`, `\r`, `\t`, `\xNN`, `\uNNNN` or
   `\UNNNNNNNN`, and a backslash is doubled; U+200C and U+200D are left alone.
   Member names the daemon invents are escaped like values, and so is the
-  traceback of a refusal the boundary raises into a governed program (its exit
-  code is unchanged). Pack diagnostics escape the same characters but leave
+  traceback of a refusal the boundary raises into a governed program, wherever
+  it escapes: the main thread, another thread, or a child run with
+  `--follow-children`. One hook, installed around `sys.excepthook` and
+  `threading.excepthook` by the launcher and by the child's `sitecustomize`,
+  writes the interpreter's own traceback (chain, notes) with every message,
+  note and file name escaped as one value; any other exception goes to the
+  previous hook unchanged, and a hook the program installs itself still wins.
+  Exit codes are unchanged. Pack diagnostics escape the same characters but leave
   backslashes as they are, so the rule they quote reads as the control plane
   states it. The governed program's own output and `sys.exit` message are
   relayed as written. `--json` output is unchanged.

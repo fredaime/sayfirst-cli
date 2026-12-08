@@ -21,7 +21,6 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import traceback
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Final, TextIO
@@ -274,30 +273,16 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
     except BoundaryError as outcome:
         # An outcome the boundary raised into the program, which did not handle
         # it. It ends the way the interpreter ends any program on an exception —
-        # its traceback, through the program's own hook — and then with the
+        # its traceback, through the program's own hook if it installed one and through
+        # `display`'s otherwise, which writes what the plane said made inert — and then with the
         # status this client publishes for that outcome. The interpreter's own
         # status for an uncaught exception is 1, this client's « deny », so a
         # shell could not tell a denial from a control plane that could not be
         # asked (article 1). A program that handles the outcome, or raises
         # something of its own from it, owns its ending and is not read here.
-        _write_the_outcome(outcome, stderr)
+        sys.excepthook(type(outcome), outcome, outcome.__traceback__)
         code = ending_for(outcome)
         return exit_codes.EXIT_COULD_NOT_ASK if code is None else code
-
-
-def _write_the_outcome(outcome: BoundaryError, stderr: TextIO) -> None:
-    """The traceback the interpreter would print, with what the plane said made inert.
-
-    The message of a boundary outcome carries what the control plane answered (a
-    problem's detail, a decision's capability, reason and reference), so it is
-    written as one escaped value, and each frame line is escaped as well. The
-    layout is the interpreter's own: frames, then `Type: message`.
-    """
-    stderr.write("Traceback (most recent call last):\n")
-    for frame in traceback.format_tb(outcome.__traceback__):
-        for line in frame.rstrip("\n").split("\n"):
-            stderr.write(f"{render.escape(line, backslash=False)}\n")
-    stderr.write(f"{render.escape(''.join(traceback.format_exception_only(outcome)).rstrip())}\n")
 
 
 #: The status for each outcome the boundary can raise into a program, the same

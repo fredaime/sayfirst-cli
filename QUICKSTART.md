@@ -457,8 +457,10 @@ and a backslash is doubled so that `\\x1b` always means a literal backslash
 followed by `x1b`. Accents, emoji, spaces and the joiners U+200C and U+200D are
 left alone. Member names are escaped like values. Pack diagnostics leave
 backslashes as they are, so a quoted pattern reads as published. What the
-governed program itself writes (its output, its `sys.exit` message) is relayed
-as written. `--json` is not prose and is not changed: it
+governed program itself writes (its output, its `sys.exit` message, what a
+hook it installed prints) is relayed as written. A refusal the boundary raises
+into the program and nobody handles is printed with its traceback escaped, in
+the main thread, in another thread and in a followed child alike. `--json` is not prose and is not changed: it
 carries the value exactly, and the standard JSON encoder escapes it.
 
 A bundle exported while the daemon's current epoch is open is checked as far as

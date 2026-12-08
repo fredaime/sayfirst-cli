@@ -54,7 +54,7 @@ from sayfirst_boundary import Boundary
 from sayfirst_contract.binding.http_unix_socket.client import SocketClient
 from sayfirst_contract.transport.socket_client import SocketProfile, expected_principal_uid
 
-from . import follow
+from . import display, follow
 from .engine import Engine, EngineMisuse
 from .manifest import Pack
 
@@ -171,6 +171,8 @@ def run(
         correlation=correlation,
         hold_grants=hold_grants,
     )
+    # Before anything can raise: a refusal nobody handles is shown through it.
+    display.install()
     try:
         # The engine is deliberately not kept: the interposition's scope is this
         # process, and `uninstall` exists for a caller that wants it back

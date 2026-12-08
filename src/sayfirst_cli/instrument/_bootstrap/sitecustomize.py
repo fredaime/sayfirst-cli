@@ -36,7 +36,7 @@ def _install_the_boundary() -> None:
         expected_principal_uid,
     )
 
-    from sayfirst_cli.instrument import follow, launch, manifest
+    from sayfirst_cli.instrument import display, follow, launch, manifest
     from sayfirst_cli.instrument.engine import Engine
 
     configured = json.loads(os.environ[follow.CONFIG_VARIABLE])
@@ -57,6 +57,8 @@ def _install_the_boundary() -> None:
         principal_reference=configured["principal"] or launch.this_account(),
     )
     Engine().install(packs, boundary, scope=profile.scope)
+    # A refusal nobody handles in this child is shown with what the plane said made inert.
+    display.install()
 
 
 def _hand_on_to_any_prior_sitecustomize() -> None:

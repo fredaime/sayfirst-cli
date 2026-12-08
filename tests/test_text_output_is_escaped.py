@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import sys
 from copy import deepcopy
 from pathlib import Path
 
@@ -143,18 +144,28 @@ def test_a_member_name_the_daemon_invents_is_escaped(tmp_path: Path, verb: str) 
     assert_inert(stdout, stderr)
 
 
-def _refused_run(tmp_path: Path, status: int, document: dict[str, object]) -> tuple[int, str]:
+def _refused_run(
+    tmp_path: Path,
+    status: int,
+    document: dict[str, object],
+    *,
+    app: str | None = None,
+    extra: tuple[str, ...] = (),
+    files: dict[str, str] | None = None,
+) -> tuple[int, str]:
     from canned_daemon import answering
     from governed_programs import SPAWNING_APP, instrument, plant_spawn_pack
 
     tree = tmp_path / "tree"
     tree.mkdir()
-    (tree / "app.py").write_text(SPAWNING_APP, encoding="utf-8")
+    (tree / "app.py").write_text(app or SPAWNING_APP, encoding="utf-8")
+    for name, text in (files or {}).items():
+        (tree / name).write_text(text, encoding="utf-8")
     pack = plant_spawn_pack(tmp_path)
     with answering(tmp_path / "d.sock", status, document) as address:
         finished = instrument(
             "run", "--pack", str(pack), "--socket", str(address), "--scope", "local",
-            "--", "app.py", cwd=tree,
+            *extra, "--", "app.py", cwd=tree,
         )  # fmt: skip
     return finished.returncode, finished.stderr
 
@@ -206,3 +217,120 @@ def test_the_programs_own_exit_message_is_relayed_as_it_was_written(tmp_path: Pa
     )  # fmt: skip
     assert finished.returncode == 1
     assert finished.stderr == "one\ttwo\nC:\\data\n"
+
+
+# -- every place the interpreter prints an unhandled refusal ------------------------------
+
+HOSTILE_PROBLEM = {
+    "contract_generation": 1,
+    "code": "request_malformed",
+    "message": f"bad{HOSTILE}",
+    "retryable": False,
+}
+
+THREAD_APP = """\
+import subprocess, threading
+t = threading.Thread(target=subprocess.run, args=(["true"],))
+t.start(); t.join()
+print("main thread done")
+"""
+
+CHILD_APP = """\
+import os, sys
+os.system(f"{sys.executable} child.py")
+"""
+
+OWN_HOOK_APP = """\
+import sys, subprocess
+def hook(t, v, tb):
+    sys.stderr.write(f"PROGRAM HOOK CALLED: {t.__name__}\\n")
+sys.excepthook = hook
+subprocess.run(["true"])
+"""
+
+
+def test_a_refusal_in_a_thread_of_the_program_is_escaped(tmp_path: Path) -> None:
+    code, stderr = _refused_run(tmp_path, 400, HOSTILE_PROBLEM, app=THREAD_APP)
+    assert "Exception in thread" in stderr
+    assert "request_malformed" in stderr
+    assert_inert(stderr)
+
+
+def test_a_refusal_in_a_followed_child_is_escaped(tmp_path: Path) -> None:
+    child = "import subprocess\nsubprocess.run(['true'])\n"
+    code, stderr = _refused_run(
+        tmp_path,
+        400,
+        HOSTILE_PROBLEM,
+        app=CHILD_APP,
+        extra=("--follow-children",),
+        files={"child.py": child},
+    )
+    assert "request_malformed" in stderr
+    assert_inert(stderr)
+
+
+def test_the_programs_own_excepthook_still_sees_a_refusal(tmp_path: Path) -> None:
+    problem = {**HOSTILE_PROBLEM, "message": "plain message"}
+    code, stderr = _refused_run(tmp_path, 400, problem, app=OWN_HOOK_APP)
+    assert code == 3
+    assert "PROGRAM HOOK CALLED: AskRefused\n" in stderr
+
+
+def test_the_escaped_trace_keeps_the_chain_the_notes_and_the_current_stderr(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sayfirst_boundary import CouldNotAsk
+
+    from sayfirst_cli.instrument import display
+
+    try:
+        try:
+            raise ValueError(f"inner{HOSTILE}")
+        except ValueError as error:
+            raise CouldNotAsk(detail=f"outer{HOSTILE}", retryable=None) from error
+    except CouldNotAsk as caught:
+        outcome = caught
+    outcome.add_note(f"note{HOSTILE}")
+    written = display.formatted(type(outcome), outcome, outcome.__traceback__)
+    assert_inert(written)
+    assert "The above exception was the direct cause of the following exception:" in written
+    assert "ValueError: inner" in written
+    assert "CouldNotAsk" in written and "note" in written
+    assert "\\x1b[2K" in written
+
+    sink = io.StringIO()
+    monkeypatch.setattr("sys.stderr", sink)
+    monkeypatch.setattr("sys.excepthook", sys.__excepthook__)
+    display.install()
+    sys.excepthook(type(outcome), outcome, outcome.__traceback__)
+    assert sink.getvalue() == written
+
+
+ORDINARY_APP = """\
+import sys, threading
+if len(sys.argv) > 1:
+    from sayfirst_cli.instrument import display
+    display.install()
+def boom():
+    raise ValueError("plain \\u202e text\\nsecond line")
+t = threading.Thread(target=boom, name="worker")
+t.start(); t.join()
+boom()
+"""
+
+
+def test_an_ordinary_exception_is_rendered_exactly_as_the_interpreter_does(tmp_path: Path) -> None:
+    import subprocess
+
+    script = tmp_path / "ordinary.py"
+    script.write_text(ORDINARY_APP, encoding="utf-8")
+
+    def stderr_of(*argv: str) -> str:
+        return subprocess.run(
+            [sys.executable, str(script), *argv], capture_output=True, text=True, check=False
+        ).stderr
+
+    plain = stderr_of()
+    assert "Exception in thread worker" in plain and "ValueError" in plain
+    assert stderr_of("with-display") == plain
