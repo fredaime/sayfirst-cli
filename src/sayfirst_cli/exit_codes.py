@@ -50,8 +50,11 @@ EXIT_SUSPEND: Final[int] = 5
 # A successful read exits 0 without another zero-valued name in CODES: a read's
 # success is not an outcome; the record's own outcome is data, not permission.
 #: A local verification found what the plane did not say: a broken chain, an
-#: undeclared gap, a manifest that does not recompute, or a served verdict the
-#: local check contradicts. A finding, never a denial (article 1).
+#: undeclared gap, a gap the plane declared as a loss of records (`dropped`,
+#: `torn`, `unflushed` or a reason not known; `purged` is retention and is not
+#: one) inside the range checked, a manifest that does not recompute, a
+#: rederivation that differs, or a served verdict the local check contradicts. A
+#: finding, never a denial (article 1); it outranks a check that could not conclude.
 EXIT_CHECK_FAILED: Final[int] = 6
 
 #: The local check could not conclude: an unknown preimage or manifest version,

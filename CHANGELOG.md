@@ -13,8 +13,9 @@ declares; a release with no section fails the gate.
   not conclude; the finding outranks the inability. A gap the plane declared as a
   loss of records (reason `dropped`, `torn` or `unflushed`, or a reason this client
   does not know) is also `6` on `audit` (by scope or `--file`), `export` and
-  `exports`, where `audit --scope` answered `0`; a gap declared `purged` is shown
-  and changes no code. `evidence exports DIR`
+  `exports`, where `audit --scope` answered `0`, provided the gap lies in the range
+  checked (`--from` to `--to`); a gap declared `purged`, or outside that range, is
+  shown and changes no code. `evidence exports DIR`
   now exits `7`, not `0`, for a file that is not a bundle or cannot be read and for
   a directory that holds no bundle. Scripts that treated `0` or `7` as « nothing
   wrong » for these cases must be revisited.

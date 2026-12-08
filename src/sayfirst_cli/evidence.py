@@ -56,6 +56,18 @@ def declared_loss_in(entries: object) -> bool:
     )
 
 
+def _within_checked_range(sequence: object, first: int, last: int | None) -> bool:
+    """Whether a declared gap lies in the range this check covers.
+
+    The daemon serves the gaps of the whole page, beyond `--to` and before
+    `--from`; only a loss inside the range that was verified is a finding of
+    this check. A sequence that is not a number cannot be placed, so it counts.
+    """
+    if not isinstance(sequence, int) or isinstance(sequence, bool):
+        return True
+    return first <= sequence and (last is None or sequence <= last)
+
+
 def _loss_of(bundle: object) -> bool:
     """Whether a bundle's own entries declare a loss; anything but a mapping declares none."""
     return isinstance(bundle, Mapping) and declared_loss_in(bundle.get("entries"))
@@ -367,9 +379,15 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             "manifest_hash",
         }.issubset(bundle):
             # Not a bundle: nothing was checked, and an unchecked file is not a
-            # sound one, so the run cannot conclude (7).
+            # sound one, so the run cannot conclude (7) — unless its own entries
+            # declare a loss of records, which is a finding (6) here as it is for
+            # the same bytes named to `audit --file`.
             _list_entry(bundles, out, path.name, as_json=arguments.json, reason=None)
-            codes.add(exit_codes.EXIT_COULD_NOT_CHECK)
+            codes.add(
+                exit_codes.EXIT_CHECK_FAILED
+                if _loss_of(bundle)
+                else exit_codes.EXIT_COULD_NOT_CHECK
+            )
             continue
         try:
             local = verify_export(bundle)
@@ -607,6 +625,9 @@ def _online(arguments: argparse.Namespace, out: TextIO, err: TextIO, *, history:
                         is_loss(gap.get("reason"))
                         for gap in merged["declared_gaps"]
                         if isinstance(gap, Mapping)
+                        and _within_checked_range(
+                            gap.get("sequence"), arguments.from_sequence, arguments.to_sequence
+                        )
                     )
                     or declared_loss_in(entries),
                 )

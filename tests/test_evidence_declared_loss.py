@@ -152,3 +152,41 @@ def test_a_rederivation_that_differs_outranks_an_unknown_manifest_recipe(tmp_pat
     path.write_text(json.dumps(document), encoding="utf-8")
     assert run("audit", "--file", str(path))[0] == exit_codes.EXIT_CHECK_FAILED
     assert run("exports", str(tmp_path))[0] == exit_codes.EXIT_CHECK_FAILED
+
+
+@pytest.mark.parametrize(
+    ("window", "gap_at", "expected"),
+    [
+        (("1", "3"), 4, 0),  # after --to
+        (("2", "3"), 1, 0),  # before --from
+        (("1", "3"), 3, exit_codes.EXIT_CHECK_FAILED),  # inside
+        (("1", "3"), 1, exit_codes.EXIT_CHECK_FAILED),  # at the first edge
+        (("2", None), 3, exit_codes.EXIT_CHECK_FAILED),  # open-ended range
+    ],
+)
+@pytest.mark.parametrize("reason", ["dropped", "torn", "unflushed", "vanished"])
+def test_audit_by_scope_counts_only_the_losses_inside_the_range_checked(
+    tmp_path, entries, window, gap_at, expected, reason
+):
+    """The daemon serves the gaps of a whole page; this check answers for its range."""
+    first, last = window
+    start = int(first)
+    pages = [evidence_page(entries[start - 1 :], from_sequence=start, verified_entries=entries)]
+    pages[0]["verification"]["declared_gaps"] = [{"sequence": gap_at, "reason": reason, "count": 1}]
+    command = ["--scope", "local", "--from", first, *(["--to", last] if last else [])]
+    with answering_by_path(tmp_path / "d.sock", {"/scopes/": (200, pages)}) as address:
+        code, stdout, stderr = run("audit", *command, "--socket", str(address))
+    assert f"gap: sequence {gap_at} reason {reason} count 1\n" in stdout
+    assert stderr == ""
+    assert code == expected
+
+
+@pytest.mark.parametrize("missing", ["manifest_hash", "scope", "from_sequence"])
+def test_a_bundle_declaring_a_loss_is_6_on_both_offline_paths_whatever_it_lacks(
+    tmp_path, no_socket, missing
+):
+    document = with_gap("torn")
+    del document[missing]
+    (tmp_path / "gap.json").write_text(json.dumps(document), encoding="utf-8")
+    assert run("audit", "--file", str(tmp_path / "gap.json"))[0] == exit_codes.EXIT_CHECK_FAILED
+    assert run("exports", str(tmp_path))[0] == exit_codes.EXIT_CHECK_FAILED

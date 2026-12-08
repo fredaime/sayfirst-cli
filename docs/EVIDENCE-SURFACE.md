@@ -98,7 +98,10 @@ means no context, and the coverage is honestly unknown »).
    not know: failing closed), a manifest that does not recompute, or a rederivation
    that `differs` is 6 even when the rest could not be checked. A gap declared
    `purged` is retention by decision: it is rendered (`gap:`) and changes no
-   code. The same rule holds for `audit --scope`, which reads the reason in the
+   code. Only a gap inside the range that was verified counts: for `audit --scope`
+   that is `--from` to `--to`, and the gaps the daemon serves beyond that (it
+   serves those of the whole page) are shown and change no code. The same rule
+   holds for `audit --scope`, which reads the reason in the
    served `declared_gaps`, and for `export`, `exports` and `audit --file`, which
    read it in the bundle's `gap` entries. No listing operation exists on the contract, and none is
    invented.
