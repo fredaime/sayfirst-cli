@@ -176,7 +176,8 @@ def test_a_member_this_generation_does_define_never_takes_the_fallback():
         (Rederivation.unverifiable, False, ChainCondition.intact, exit_codes.EXIT_CHECK_FAILED),
         (Rederivation.unverifiable, True, ChainCondition.gap_at, exit_codes.EXIT_CHECK_FAILED),
         (Rederivation.differs, None, ChainCondition.broken_at, exit_codes.EXIT_CHECK_FAILED),
-        (Rederivation.differs, None, ChainCondition.intact, exit_codes.EXIT_COULD_NOT_CHECK),
+        (Rederivation.differs, None, ChainCondition.intact, exit_codes.EXIT_CHECK_FAILED),
+        (Rederivation.unverifiable, None, ChainCondition.intact, exit_codes.EXIT_COULD_NOT_CHECK),
     ],
 )
 def test_export_exit_precedence(overall, recomputes, condition, expected):

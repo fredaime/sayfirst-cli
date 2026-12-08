@@ -6,10 +6,15 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
-- Exit codes of the evidence checks. A bundle whose chain is broken, whose gap is
-  declared or whose manifest does not recompute now exits `6` from `evidence
-  audit`, `export` and `exports`, where it exited `7` whenever the rederivation
-  could not conclude; the finding outranks the inability. `evidence exports DIR`
+- Exit codes of the evidence checks. A bundle whose chain is broken, that misses a
+  sequence without declaring it, whose manifest does not recompute, or whose
+  rederivation differs now exits `6` from `evidence audit`, `export` and
+  `exports`, where it exited `7` whenever the rederivation or the manifest could
+  not conclude; the finding outranks the inability. A gap the plane declared as a
+  loss of records (reason `dropped`, `torn` or `unflushed`, or a reason this client
+  does not know) is also `6` on `audit` (by scope or `--file`), `export` and
+  `exports`, where `audit --scope` answered `0`; a gap declared `purged` is shown
+  and changes no code. `evidence exports DIR`
   now exits `7`, not `0`, for a file that is not a bundle or cannot be read and for
   a directory that holds no bundle. Scripts that treated `0` or `7` as « nothing
   wrong » for these cases must be revisited.

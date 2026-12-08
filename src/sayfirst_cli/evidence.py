@@ -29,8 +29,39 @@ from sayfirst_contract.transport.socket_client import PER_USER, SYSTEM
 
 from . import exit_codes, pages, reads, render
 
+#: The one declared reason that is not a loss: retention somebody chose.
+_RETENTION: Final[str] = "purged"
 
-def exit_for(verdict: ChainVerdict | ExportVerdict) -> int:
+
+def is_loss(reason: object) -> bool:
+    """Whether a declared gap says records were lost; a reason not known is a loss.
+
+    `purged` is retention by decision and fails nothing. `dropped`, `torn` and
+    `unflushed` are records the plane says it lost, and a reason this client does
+    not know is read the same way: an unknown must fail in the direction that
+    does not hide a loss (article 2).
+    """
+    return reason != _RETENTION
+
+
+def declared_loss_in(entries: object) -> bool:
+    """Whether any `gap` entry of a bundle's entries declares a loss."""
+    if not isinstance(entries, Sequence) or isinstance(entries, str):
+        return False
+    return any(
+        isinstance(entry, Mapping)
+        and entry.get("kind") == "gap"
+        and is_loss(entry["body"].get("reason") if isinstance(entry.get("body"), Mapping) else None)
+        for entry in entries
+    )
+
+
+def _loss_of(bundle: object) -> bool:
+    """Whether a bundle's own entries declare a loss; anything but a mapping declares none."""
+    return isinstance(bundle, Mapping) and declared_loss_in(bundle.get("entries"))
+
+
+def exit_for(verdict: ChainVerdict | ExportVerdict, *, declared_loss: bool = False) -> int:
     """One exit policy for the contract's chain and export verdicts.
 
     **A member this client does not know is read as « could not check »
@@ -53,6 +84,8 @@ def exit_for(verdict: ChainVerdict | ExportVerdict) -> int:
     a list of conditions to keep in step with the contract.
     """
     if isinstance(verdict, ChainVerdict):
+        if declared_loss:
+            return exit_codes.EXIT_CHECK_FAILED
         return {
             ChainCondition.intact: 0,
             ChainCondition.broken_at: exit_codes.EXIT_CHECK_FAILED,
@@ -60,21 +93,26 @@ def exit_for(verdict: ChainVerdict | ExportVerdict) -> int:
             ChainCondition.unverifiable: exit_codes.EXIT_COULD_NOT_CHECK,
         }.get(verdict.condition, exit_codes.EXIT_COULD_NOT_CHECK)
     # A finding outranks an inability: a chain the verifier found broken, a
-    # declared gap, or a manifest that does not recompute is something this
-    # client established, and a rederivation that could not be attempted does
-    # not make it « could not check ». A manifest that cannot be recomputed
-    # at all (`None`) is not a finding and is still read as unknown.
-    if verdict.manifest_hash_recomputes is False or (
-        verdict.chain is not None
-        and verdict.chain.condition in (ChainCondition.broken_at, ChainCondition.gap_at)
+    # declared gap, a declared loss of records, a manifest that does not
+    # recompute, or a rederivation that differs is something this client
+    # established, and a check that could not be completed elsewhere does not
+    # make it « could not check ». A manifest that cannot be recomputed at all
+    # (`None`) is not a finding in itself and is read as unknown.
+    if (
+        declared_loss
+        or verdict.manifest_hash_recomputes is False
+        or verdict.overall is Rederivation.differs
+        or (
+            verdict.chain is not None
+            and verdict.chain.condition in (ChainCondition.broken_at, ChainCondition.gap_at)
+        )
     ):
         return exit_codes.EXIT_CHECK_FAILED
-    # Rederivation names the contract's conclusion: confirmed is success,
-    # differs is a finding, and unverifiable cannot conclude. The latter and
-    # an unknown manifest recipe come next, ahead of the rederivation's own code.
+    # Rederivation names the contract's conclusion: confirmed is success and
+    # unverifiable cannot conclude. The latter and an unknown manifest recipe
+    # come next, ahead of the rederivation's own code.
     overall_exit = {
         Rederivation.confirmed: 0,
-        Rederivation.differs: exit_codes.EXIT_CHECK_FAILED,
         Rederivation.unverifiable: exit_codes.EXIT_COULD_NOT_CHECK,
     }.get(verdict.overall, exit_codes.EXIT_COULD_NOT_CHECK)
     if verdict.manifest_hash_recomputes is None:
@@ -219,7 +257,9 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
                 served = bundle["verification"]
                 count = len(bundle["entries"])
             except reads.INPUT_ERRORS as failure:
-                return _could_not_check(
+                # A declared loss is a finding even where the verifier cannot
+                # judge the rest (a reason it does not define is read as a loss).
+                unchecked = _could_not_check(
                     f"{arguments.out} (saved, not checked)",
                     failure,
                     arguments.json,
@@ -230,6 +270,7 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
                         connection.verified,
                     ),
                 )
+                return exit_codes.EXIT_CHECK_FAILED if _loss_of(bundle) else unchecked
             document = {
                 "saved": arguments.out,
                 "served": served,
@@ -248,7 +289,7 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
                 err,
                 write_saved,
             )
-            return exit_for(local)
+            return exit_for(local, declared_loss=_loss_of(bundle))
         return reads.finish(result, arguments, connection, out, err, render.write_record)
     finally:
         connection.close()
@@ -258,9 +299,11 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
     """List every `*.json` file of a directory as what it is, and check the bundles.
 
     A listing states what each entry is, so a file that does not parse is
-    listed as « not a bundle » and no check failed, while the same bytes named
-    to `audit --file` answer « could not check »: there the check is the whole
-    question, and one that could not run is not a bundle judged sound.
+    listed as « not a bundle » and a file that cannot be read as « could not
+    check ». Neither is a finding, and neither is a pass: nothing was verified
+    in it, so each makes the run 7, as the same bytes named to `audit --file`
+    do. So does a directory that holds no bundle. A finding in any bundle (6)
+    outranks them.
     """
     parser = argparse.ArgumentParser(prog="sayfirst evidence exports")
     parser.add_argument("directory", nargs="?", default=".")
@@ -332,9 +375,11 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             local = verify_export(bundle)
         except reads.INPUT_ERRORS as failure:
             reason = _could_not_check_entry(path, failure, arguments, err, codes)
+            if _loss_of(bundle):
+                codes.add(exit_codes.EXIT_CHECK_FAILED)
             local = None
         else:
-            codes.add(exit_for(local))
+            codes.add(exit_for(local, declared_loss=_loss_of(bundle)))
             reason = None
         served = bundle.get("verification")
         item: dict[str, object] = {
@@ -556,7 +601,15 @@ def _online(arguments: argparse.Namespace, out: TextIO, err: TextIO, *, history:
                     to_sequence=arguments.to_sequence,
                 )
                 merged = _merged_verdict(verdicts)
-                code = exit_for(local)
+                code = exit_for(
+                    local,
+                    declared_loss=any(
+                        is_loss(gap.get("reason"))
+                        for gap in merged["declared_gaps"]
+                        if isinstance(gap, Mapping)
+                    )
+                    or declared_loss_in(entries),
+                )
                 if merged["condition"] != local.condition:
                     code = max(code, exit_codes.EXIT_CHECK_FAILED)
                 return Answered(
@@ -591,6 +644,7 @@ def _online(arguments: argparse.Namespace, out: TextIO, err: TextIO, *, history:
 
 def _offline(arguments: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     verification = render.verification_document(None, None, False)
+    bundle: object = None
     try:
         bundle = json.loads(arguments.file.read_text(encoding="utf-8"))
         if reads.too_deep(bundle):
@@ -607,7 +661,8 @@ def _offline(arguments: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         # traceback out of here would exit 1, the code for « denied ».
         local = verify_export(bundle)
     except (OSError, *reads.INPUT_ERRORS) as failure:
-        return _could_not_check(arguments.file, failure, arguments.json, err)
+        unchecked = _could_not_check(arguments.file, failure, arguments.json, err)
+        return exit_codes.EXIT_CHECK_FAILED if _loss_of(bundle) else unchecked
     served = bundle.get("verification") if isinstance(bundle, Mapping) else None
     if arguments.json:
         render.write_json(
@@ -620,7 +675,7 @@ def _offline(arguments: argparse.Namespace, out: TextIO, err: TextIO) -> int:
         )
     else:
         _write_export_check(bundle, local, out)
-    return exit_for(local)
+    return exit_for(local, declared_loss=_loss_of(bundle))
 
 
 def _list_entry(

@@ -93,8 +93,14 @@ means no context, and the coverage is honestly unknown »).
    « could not check » for a file that could not be read at all; both, and a
    directory that holds no bundle, are 7, since nothing was verified; nothing is
    dropped silently. Within one bundle a finding outranks an inability: a broken
-   chain, a declared gap or a manifest that does not recompute is 6 even when
-   the rederivation could not be attempted. No listing operation exists on the contract, and none is
+   chain, a sequence missing without a declaration, a gap declared as a loss of
+   records (reason `dropped`, `torn`, `unflushed`, or any reason this client does
+   not know: failing closed), a manifest that does not recompute, or a rederivation
+   that `differs` is 6 even when the rest could not be checked. A gap declared
+   `purged` is retention by decision: it is rendered (`gap:`) and changes no
+   code. The same rule holds for `audit --scope`, which reads the reason in the
+   served `declared_gaps`, and for `export`, `exports` and `audit --file`, which
+   read it in the bundle's `gap` entries. No listing operation exists on the contract, and none is
    invented.
 4. **Rendering and exit codes:** the exit codes are 0 read/verified, 3 refused,
    4 could not ask/read, 6 check failed, 7 could not check, 64 misuse, and 2 is
