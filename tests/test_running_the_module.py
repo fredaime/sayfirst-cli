@@ -160,6 +160,7 @@ def test_running_the_module_reaches_the_real_entry_point(request) -> None:
     if not contract_is_installed():
         skip_without_the_contract(request, "`ask --help` builds the contract's own parser")
     finished = _run("ask", "--help")
-    assert finished.returncode == 0, (finished.stdout, finished.stderr)
+    # 64, not 0: a help request on `ask` is not an answer (L10).
+    assert finished.returncode == 64, (finished.stdout, finished.stderr)
     assert "--capability" in finished.stdout
     assert "--socket" in finished.stdout

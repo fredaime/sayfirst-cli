@@ -29,12 +29,17 @@ from .instrument.designation import shipped_packs as shipped_packs
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog="sayfirst packs",
         description="List and check the convenience packs this distribution ships (article 9).",
     )
     verbs = parser.add_subparsers(dest="verb", required=True)
-    verbs.add_parser("list", help="one line per shipped pack: name, capabilities, path")
-    checking = verbs.add_parser("check", help="read one pack the way the engine will")
+    verbs.add_parser(
+        "list", allow_abbrev=False, help="one line per shipped pack: name, capabilities, path"
+    )
+    checking = verbs.add_parser(
+        "check", allow_abbrev=False, help="read one pack the way the engine will"
+    )
     checking.add_argument(
         "path",
         metavar="PACK",

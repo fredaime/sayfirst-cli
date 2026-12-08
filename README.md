@@ -186,7 +186,9 @@ check's own result instead: `0` when it holds, `6` for a finding the plane did
 not state, `7` when it could not conclude, the ordinary answer for a bundle from
 an open epoch (so `sayfirst evidence export && …` is not how to script one);
 like every read, they answer `3` or `4` when the plane refused them or could not
-be asked. A misused invocation is `64`; a usage error is `2` everywhere.
+be asked. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
+not an answer, and `0` is the code that means « go ahead ». A usage error is `2`
+everywhere, and an abbreviated option (`--cap` for `--capability`) is one.
 
 ## What it is not (yet)
 

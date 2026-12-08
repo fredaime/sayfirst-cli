@@ -59,7 +59,7 @@ def _write_approval(document: Mapping[str, object], stream: TextIO) -> None:
 
 def _connection_parser(prog: str) -> argparse.ArgumentParser:
     """Every `approvals` subcommand shares the connection options and `--approval`."""
-    parser = argparse.ArgumentParser(prog=prog)
+    parser = argparse.ArgumentParser(prog=prog, allow_abbrev=False)
     reads.add_connection_arguments(parser)
     parser.add_argument("--approval", required=True, help="the reference of the suspended approval")
     return parser
@@ -115,12 +115,13 @@ COMMANDS: Final[dict[str, Callable[..., int]]] = {
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog="sayfirst approvals",
         description="Read a suspended request, approve it, or reject it.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for name in COMMANDS:
-        commands.add_parser(name, add_help=False)
+        commands.add_parser(name, allow_abbrev=False, add_help=False)
     return parser
 
 

@@ -705,3 +705,15 @@ def test_a_bundle_that_cannot_be_written_is_could_not_check_not_a_traceback(
     assert code == 7, (stdout, stderr)
     assert "could not save" in stderr
     assert not path.exists()
+
+
+@pytest.mark.parametrize("mask", [0o022, 0o000])
+def test_export_is_created_owner_only_whatever_the_umask(tmp_path, daemon, mask):
+    path = tmp_path / "saved.json"
+    before = os.umask(mask)
+    try:
+        with daemon(200, bundle()) as (address, _http):
+            run(*export_arguments(path, address))
+    finally:
+        os.umask(before)
+    assert path.stat().st_mode & 0o777 == 0o600

@@ -513,7 +513,8 @@ The epoch `up` opened in this section is still open, so a range inside it is
 
 `sayfirst evidence exports DIRECTORY` re-verifies every saved bundle with the contract
 distribution alone, no daemon needed, and exits with the worst result among them.
-An export never writes over a file: naming one that exists is refused (`64`).
+An export never writes over a file: naming one that exists is refused (`64`). It is
+created readable by its owner only (`0600`), whatever the umask.
 
 ## 8. A control plane of your own
 

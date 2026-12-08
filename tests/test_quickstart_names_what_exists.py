@@ -67,7 +67,9 @@ def _help_of(words: list[str]) -> str:
         try:
             main([*words, "--help"])
         except SystemExit as stopped:
-            if stopped.code not in (0, None):
+            # `ask --help` exits 64: a help request is not an answer (L10).
+            accepted = (0, None, 64) if words[:1] == ["ask"] else (0, None)
+            if stopped.code not in accepted:
                 raise AssertionError(
                     f"the command refuses {' '.join(words)}: {out.getvalue()}"
                 ) from None

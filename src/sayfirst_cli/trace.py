@@ -16,7 +16,9 @@ from . import pages, reads, render
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="sayfirst trace", description="Read a decision and its position in scoped evidence."
+        allow_abbrev=False,
+        prog="sayfirst trace",
+        description="Read a decision and its position in scoped evidence.",
     )
     reads.add_connection_arguments(parser)
     parser.add_argument("--decision", required=True, help="the reference of the recorded decision")

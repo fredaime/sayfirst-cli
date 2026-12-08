@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import errno
 import json
+import os
 import stat
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -85,7 +86,7 @@ def _page_size(value: str) -> int:
 
 
 def _history(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
-    parser = argparse.ArgumentParser(prog="sayfirst evidence history")
+    parser = argparse.ArgumentParser(prog="sayfirst evidence history", allow_abbrev=False)
     reads.add_connection_arguments(parser)
     parser.add_argument("--from", dest="from_sequence", type=reads.positive, required=True)
     parser.add_argument("--page-size", type=_page_size, default=100)
@@ -94,7 +95,7 @@ def _history(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
 
 
 def _audit(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
-    parser = argparse.ArgumentParser(prog="sayfirst evidence audit")
+    parser = argparse.ArgumentParser(prog="sayfirst evidence audit", allow_abbrev=False)
     # One or the other and never both; neither is an online audit at the
     # per-user default address, which is what every other read does with no
     # `--socket` (`reads.address_of`).
@@ -147,7 +148,7 @@ def _entry_mode(path: Path, *, follow: bool) -> int | None:
 
 
 def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
-    parser = argparse.ArgumentParser(prog="sayfirst evidence export")
+    parser = argparse.ArgumentParser(prog="sayfirst evidence export", allow_abbrev=False)
     reads.add_connection_arguments(parser)
     parser.add_argument("--from", dest="from_sequence", type=reads.positive, required=True)
     parser.add_argument("--to", dest="to_sequence", type=reads.positive)
@@ -195,7 +196,10 @@ def _export(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             try:
                 # Exclusive creation also refuses a path created while the
                 # read was in flight; the early check alone cannot do that.
-                with path.open("x", encoding="utf-8") as saved:
+                # Created with its mode, not narrowed afterwards: the bundle is
+                # never on disk with wider rights than the store it came from.
+                descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(descriptor, "w", encoding="utf-8") as saved:
                     saved.write(contents)
             except OSError as failure:
                 err.write(f"could not save: {arguments.out}: {failure}\n")
@@ -257,7 +261,7 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
     to `audit --file` answer « could not check »: there the check is the whole
     question, and one that could not run is not a bundle judged sound.
     """
-    parser = argparse.ArgumentParser(prog="sayfirst evidence exports")
+    parser = argparse.ArgumentParser(prog="sayfirst evidence exports", allow_abbrev=False)
     parser.add_argument("directory", nargs="?", default=".")
     parser.add_argument("--json", action="store_true", help="write the envelope instead of prose")
     arguments = parser.parse_args(argv)
@@ -716,11 +720,11 @@ COMMANDS: Final[dict[str, Callable[..., int]]] = {
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="sayfirst evidence", description="Read and check evidence."
+        allow_abbrev=False, prog="sayfirst evidence", description="Read and check evidence."
     )
     commands = parser.add_subparsers(dest="command", required=True)
     for name in COMMANDS:
-        commands.add_parser(name, add_help=False)
+        commands.add_parser(name, allow_abbrev=False, add_help=False)
     return parser
 
 

@@ -60,11 +60,14 @@ RESERVED: Final[dict[str, str]] = {"apply": APPLY_REFUSAL}
 def build_parser() -> argparse.ArgumentParser:
     """Every verb this command answers, and only the ones it answers."""
     parser = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog="sayfirst instrument",
         description="Run a program with the sayfirst boundary in front of named effects.",
     )
     verbs = parser.add_subparsers(dest="verb", required=True)
-    running = verbs.add_parser("run", help="run a program with the designated packs installed")
+    running = verbs.add_parser(
+        "run", allow_abbrev=False, help="run a program with the designated packs installed"
+    )
     running.add_argument(
         "--pack",
         action="append",
@@ -104,12 +107,16 @@ def build_parser() -> argparse.ArgumentParser:
         help=interpreter.TARGET_HELP,
     )
     verify.add_arguments(
-        verbs.add_parser("verify", help="prove every named effect of a program was decided")
+        verbs.add_parser(
+            "verify", allow_abbrev=False, help="prove every named effect of a program was decided"
+        )
     )
     # Declared so that `--help` names every verb this command answers, article 2's
     # rule about a help text being a claim. `main` answers this one before the
     # parser is asked to read anything after it.
-    verbs.add_parser("apply", help="the committed code modification (reserved; it refuses)")
+    verbs.add_parser(
+        "apply", allow_abbrev=False, help="the committed code modification (reserved; it refuses)"
+    )
     return parser
 
 
