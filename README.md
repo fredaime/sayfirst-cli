@@ -183,8 +183,11 @@ with that outcome's code (`1`, `5`, `3` or `4`) rather than the interpreter's
 `evidence history` exit `0` on a read, whatever the record said. The checks —
 `evidence audit`, `export`, `exports` and `instrument verify` — carry the local
 check's own result instead: `0` when it holds, `6` for a finding the plane did
-not state, `7` when it could not conclude, the ordinary answer for a bundle from
-an open epoch (so `sayfirst evidence export && …` is not how to script one);
+not state (a broken chain, a declared gap or a manifest that does not recompute,
+which outranks a `7` in the same bundle), `7` when it could not conclude, the
+ordinary answer for a bundle from an open epoch (so `sayfirst evidence export &&
+…` is not how to script one). `exports` also answers `7` for a file that is not a
+bundle or cannot be read, and for a directory that holds no bundle;
 like every read, they answer `3` or `4` when the plane refused them or could not
 be asked. A misused invocation is `64`; a usage error is `2` everywhere.
 

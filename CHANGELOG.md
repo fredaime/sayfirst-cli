@@ -6,6 +6,13 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- Exit codes of the evidence checks. A bundle whose chain is broken, whose gap is
+  declared or whose manifest does not recompute now exits `6` from `evidence
+  audit`, `export` and `exports`, where it exited `7` whenever the rederivation
+  could not conclude; the finding outranks the inability. `evidence exports DIR`
+  now exits `7`, not `0`, for a file that is not a bundle or cannot be read and for
+  a directory that holds no bundle. Scripts that treated `0` or `7` as « nothing
+  wrong » for these cases must be revisited.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,

@@ -90,8 +90,11 @@ means no context, and the coverage is honestly unknown »).
    chain is a verdict and never an exception. `evidence exports DIR` is a LOCAL
    listing of every `*.json` in a directory, each re-verified: any 6 → 6, else
    any 7 → 7, else 0, with « not a bundle » for a file that is not one and
-   « could not check » for a file that could not be read at all; nothing is
-   dropped silently. No listing operation exists on the contract, and none is
+   « could not check » for a file that could not be read at all; both, and a
+   directory that holds no bundle, are 7, since nothing was verified; nothing is
+   dropped silently. Within one bundle a finding outranks an inability: a broken
+   chain, a declared gap or a manifest that does not recompute is 6 even when
+   the rederivation could not be attempted. No listing operation exists on the contract, and none is
    invented.
 4. **Rendering and exit codes:** the exit codes are 0 read/verified, 3 refused,
    4 could not ask/read, 6 check failed, 7 could not check, 64 misuse, and 2 is

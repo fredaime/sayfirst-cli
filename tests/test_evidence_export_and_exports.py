@@ -239,21 +239,20 @@ def test_exports_lists_vectors_in_name_order_and_checks_them_offline(
         if with_broken:
             expected.append("notes.json not a bundle")
         assert stdout.splitlines() == expected
-    # Every published vector is a minimal bundle the verifier judges
-    # `unverifiable` — the broken one too, because that verdict takes precedence
-    # (requirement 5) — so a directory of vectors is « could not check », 7.
-    # The aggregation rule (any 6 → 6, else any 7 → 7, else 0) is what is
-    # asserted; the vectors happen to exercise its middle branch.
+    # The intact vector rederives nothing (`unverifiable`, 7); the broken-chain
+    # vector is a finding (6) and outranks that inability. The aggregation rule
+    # is any 6 -> 6, else any 7 -> 7, else 0.
     codes = [exit_for(verify_export(document)) for _, document in documents]
-    assert codes and set(codes) == {exit_codes.EXIT_COULD_NOT_CHECK}
+    assert codes[0] == exit_codes.EXIT_COULD_NOT_CHECK
     expected_code = (
         exit_codes.EXIT_CHECK_FAILED
         if exit_codes.EXIT_CHECK_FAILED in codes
         else exit_codes.EXIT_COULD_NOT_CHECK
-        if exit_codes.EXIT_COULD_NOT_CHECK in codes
-        else 0
     )
-    assert code == expected_code == exit_codes.EXIT_COULD_NOT_CHECK
+    assert code == expected_code
+    assert code == (
+        exit_codes.EXIT_CHECK_FAILED if with_broken else exit_codes.EXIT_COULD_NOT_CHECK
+    )
 
 
 @pytest.mark.parametrize("as_json", [False, True])
@@ -266,7 +265,7 @@ def test_empty_exports_directory(tmp_path, no_socket, monkeypatch, as_json, defa
         *([] if default_directory else [directory]),
         *(["--json"] if as_json else []),
     )
-    assert code == 0
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
     assert stderr == ""
     if as_json:
         assert json.loads(stdout)["result"] == {"directory": directory, "bundles": []}
@@ -275,10 +274,10 @@ def test_empty_exports_directory(tmp_path, no_socket, monkeypatch, as_json, defa
 
 
 @pytest.mark.parametrize("contents", ["{broken", "[]", '{"hello": 1}', "\udcff"])
-def test_exports_marks_non_bundles_without_failing(tmp_path, no_socket, contents):
+def test_exports_marks_non_bundles_as_could_not_check(tmp_path, no_socket, contents):
     (tmp_path / "notes.json").write_bytes(contents.encode("utf-8", errors="surrogateescape"))
     code, stdout, stderr = run("exports", str(tmp_path))
-    assert code == 0
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
     assert stdout == "notes.json not a bundle\n"
     assert stderr == ""
 
@@ -512,7 +511,7 @@ def test_exports_never_escapes_on_a_pathologically_deep_file(tmp_path, no_socket
     """A traceback would exit 1, the code for deny; a file too deep to parse is not a bundle."""
     (tmp_path / "deep.json").write_text("[" * 20000 + "]" * 20000, encoding="utf-8")
     code, stdout, stderr = run("exports", str(tmp_path))
-    assert code == 0
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
     assert stdout == "deep.json not a bundle\n"
     assert "Traceback" not in stderr
 
@@ -523,7 +522,7 @@ def test_exports_lists_a_directory_named_like_a_bundle_as_not_a_bundle(
 ):
     (tmp_path / "looks-like.json").mkdir()
     code, stdout, stderr = run("exports", str(tmp_path), *(["--json"] if as_json else []))
-    assert code == 0 and stderr == ""
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK and stderr == ""
     if as_json:
         assert json.loads(stdout)["result"]["bundles"] == [
             {"file": "looks-like.json", "not_a_bundle": True}
@@ -619,7 +618,7 @@ def test_exports_declines_a_file_nested_beyond_the_limit(tmp_path, no_socket, de
     the envelope would recurse past the interpreter's limit — the escape this bound closes."""
     (tmp_path / "deep.json").write_text(_deep_bundle_text(depth), encoding="utf-8")
     code, stdout, stderr = run("exports", str(tmp_path), *(["--json"] if as_json else []))
-    assert code == 0
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
     assert stderr == ""
     if as_json:
         assert json.loads(stdout)["result"]["bundles"] == [
@@ -705,3 +704,69 @@ def test_a_bundle_that_cannot_be_written_is_could_not_check_not_a_traceback(
     assert code == 7, (stdout, stderr)
     assert "could not save" in stderr
     assert not path.exists()
+
+
+def _falsified(name="v1_intact_range"):
+    """A bundle whose first `deny` was rewritten to `allow`, nothing else touched."""
+    document = bundle(name)
+    text = json.dumps(document)
+    assert '"deny"' in text
+    return json.loads(text.replace('"deny"', '"allow"', 1))
+
+
+@pytest.mark.parametrize("name", ["v1_intact_range", "v2_broken_chain"])
+def test_a_falsified_bundle_is_check_failed_on_every_path(tmp_path, no_socket, name):
+    """A rewritten record is a finding (6), never « could not check » (7)."""
+    document = _falsified(name)
+    verdict = verify_export(document)
+    assert verdict.manifest_hash_recomputes is False or verdict.chain.condition.name in {
+        "broken_at",
+        "gap_at",
+    }
+    assert exit_for(verdict) == exit_codes.EXIT_CHECK_FAILED
+    save(tmp_path, "forged.json", document)
+    code, _, stderr = run("audit", "--file", str(tmp_path / "forged.json"))
+    assert code == exit_codes.EXIT_CHECK_FAILED
+    assert stderr == ""
+    code, _, stderr = run("exports", str(tmp_path))
+    assert code == exit_codes.EXIT_CHECK_FAILED
+    assert stderr == ""
+
+
+def test_a_broken_chain_outranks_an_unconcluded_rederivation():
+    """`v2_broken_chain` rederives nothing; the broken chain still decides: 6."""
+    verdict = verify_export(bundle("v2_broken_chain"))
+    assert verdict.chain.condition.name == "broken_at"
+    assert exit_for(verdict) == exit_codes.EXIT_CHECK_FAILED
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+@pytest.mark.parametrize("contents", ["{broken", "[]", '{"hello": 1}'])
+def test_exports_of_a_file_that_is_not_a_bundle_is_could_not_check(
+    tmp_path, no_socket, contents, as_json
+):
+    (tmp_path / "notes.json").write_text(contents, encoding="utf-8")
+    code, _, _ = run("exports", str(tmp_path), *(["--json"] if as_json else []))
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
+
+
+def test_exports_of_a_truncated_bundle_is_could_not_check(tmp_path, no_socket):
+    text = json.dumps(bundle())
+    (tmp_path / "cut.json").write_text(text[: len(text) // 2], encoding="utf-8")
+    code, stdout, _ = run("exports", str(tmp_path))
+    assert stdout == "cut.json not a bundle\n"
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_exports_of_a_directory_without_a_bundle_is_could_not_check(tmp_path, no_socket, as_json):
+    (tmp_path / "readme.txt").write_text("not json", encoding="utf-8")
+    code, _, _ = run("exports", str(tmp_path), *(["--json"] if as_json else []))
+    assert code == exit_codes.EXIT_COULD_NOT_CHECK
+
+
+def test_exports_check_failed_outranks_a_non_bundle(tmp_path, no_socket):
+    save(tmp_path, "forged.json", _falsified())
+    (tmp_path / "cut.json").write_text("{broken", encoding="utf-8")
+    code, _, _ = run("exports", str(tmp_path))
+    assert code == exit_codes.EXIT_CHECK_FAILED

@@ -59,21 +59,26 @@ def exit_for(verdict: ChainVerdict | ExportVerdict) -> int:
             ChainCondition.gap_at: exit_codes.EXIT_CHECK_FAILED,
             ChainCondition.unverifiable: exit_codes.EXIT_COULD_NOT_CHECK,
         }.get(verdict.condition, exit_codes.EXIT_COULD_NOT_CHECK)
-    # Rederivation names the contract's conclusion: confirmed is success,
-    # differs is a finding, and unverifiable cannot conclude. The latter and
-    # an unknown manifest recipe take precedence over export failures.
-    overall_exit = {
-        Rederivation.confirmed: 0,
-        Rederivation.differs: exit_codes.EXIT_CHECK_FAILED,
-        Rederivation.unverifiable: exit_codes.EXIT_COULD_NOT_CHECK,
-    }.get(verdict.overall, exit_codes.EXIT_COULD_NOT_CHECK)
-    if verdict.manifest_hash_recomputes is None or overall_exit == exit_codes.EXIT_COULD_NOT_CHECK:
-        return exit_codes.EXIT_COULD_NOT_CHECK
+    # A finding outranks an inability: a chain the verifier found broken, a
+    # declared gap, or a manifest that does not recompute is something this
+    # client established, and a rederivation that could not be attempted does
+    # not make it « could not check ». A manifest that cannot be recomputed
+    # at all (`None`) is not a finding and is still read as unknown.
     if verdict.manifest_hash_recomputes is False or (
         verdict.chain is not None
         and verdict.chain.condition in (ChainCondition.broken_at, ChainCondition.gap_at)
     ):
         return exit_codes.EXIT_CHECK_FAILED
+    # Rederivation names the contract's conclusion: confirmed is success,
+    # differs is a finding, and unverifiable cannot conclude. The latter and
+    # an unknown manifest recipe come next, ahead of the rederivation's own code.
+    overall_exit = {
+        Rederivation.confirmed: 0,
+        Rederivation.differs: exit_codes.EXIT_CHECK_FAILED,
+        Rederivation.unverifiable: exit_codes.EXIT_COULD_NOT_CHECK,
+    }.get(verdict.overall, exit_codes.EXIT_COULD_NOT_CHECK)
+    if verdict.manifest_hash_recomputes is None:
+        return exit_codes.EXIT_COULD_NOT_CHECK
     return overall_exit
 
 
@@ -289,6 +294,7 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             # A directory or a dangling link named like a bundle is listed,
             # never dropped: silence here would read as « no such file ».
             _list_entry(bundles, out, path.name, as_json=arguments.json, reason=None)
+            codes.add(exit_codes.EXIT_COULD_NOT_CHECK)
             continue
         try:
             data = path.read_bytes()
@@ -317,7 +323,10 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
             "entries",
             "manifest_hash",
         }.issubset(bundle):
+            # Not a bundle: nothing was checked, and an unchecked file is not a
+            # sound one, so the run cannot conclude (7).
             _list_entry(bundles, out, path.name, as_json=arguments.json, reason=None)
+            codes.add(exit_codes.EXIT_COULD_NOT_CHECK)
             continue
         try:
             local = verify_export(bundle)
@@ -359,6 +368,9 @@ def _exports(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
         )
     elif not bundles:
         out.write(f"no bundles in {arguments.directory}\n")
+    if not bundles:
+        # Nothing to verify is not a verified directory.
+        codes.add(exit_codes.EXIT_COULD_NOT_CHECK)
     if exit_codes.EXIT_CHECK_FAILED in codes:
         return exit_codes.EXIT_CHECK_FAILED
     if exit_codes.EXIT_COULD_NOT_CHECK in codes:
