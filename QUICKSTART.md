@@ -460,7 +460,11 @@ backslashes as they are, so a quoted pattern reads as published. What the
 governed program itself writes (its output, its `sys.exit` message, what a
 hook it installed prints) is relayed as written. A refusal the boundary raises
 into the program and nobody handles is printed with its traceback escaped, in
-the main thread, in another thread and in a followed child alike. `--json` is not prose and is not changed: it
+the main thread, in another thread and in a followed child alike, whether it
+escapes bare, wrapped in another exception, in an exception group, or from an
+exit handler or a finalizer. A traceback the program prints itself
+(`traceback.print_exc()`, as `multiprocessing` does in a worker) is not reached
+and is written as the program wrote it. `--json` is not prose and is not changed: it
 carries the value exactly, and the standard JSON encoder escapes it.
 
 A bundle exported while the daemon's current epoch is open is checked as far as

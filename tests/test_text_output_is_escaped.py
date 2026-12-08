@@ -334,3 +334,144 @@ def test_an_ordinary_exception_is_rendered_exactly_as_the_interpreter_does(tmp_p
     plain = stderr_of()
     assert "Exception in thread worker" in plain and "ValueError" in plain
     assert stderr_of("with-display") == plain
+
+
+# -- exceptions that wrap a refusal, hooks the interpreter has besides the two ---------------
+
+WRAPPING_APPS = {
+    "p1_finally": (
+        'import subprocess\ntry:\n    subprocess.run(["true"])\n'
+        'finally:\n    raise KeyError("cleanup failed")\n'
+    ),
+    "p2_from": (
+        'import subprocess\ntry:\n    subprocess.run(["true"])\nexcept Exception as e:\n'
+        '    raise RuntimeError("deploy step failed") from e\n'
+    ),
+    "p3_taskgroup": (
+        "import asyncio, subprocess\nasync def main():\n"
+        "    async with asyncio.TaskGroup() as tg:\n"
+        '        tg.create_task(asyncio.to_thread(subprocess.run, ["true"]))\n'
+        "asyncio.run(main())\n"
+    ),
+    "p4_atexit": 'import atexit, subprocess\natexit.register(subprocess.run, ["true"])\n',
+    "p5_del": (
+        "import subprocess, gc\nclass Tmp:\n    def __del__(self):\n"
+        '        subprocess.run(["true"])\n'
+        "t = Tmp(); del t; gc.collect()\n"
+    ),
+    "p5b_finalize": (
+        "import subprocess, weakref\nclass Tmp: pass\nt = Tmp()\n"
+        'weakref.finalize(t, subprocess.run, ["true"]); del t\n'
+    ),
+    "p10_group_plain": (
+        'import subprocess\ntry:\n    subprocess.run(["true"])\nexcept Exception as e:\n'
+        '    raise ExceptionGroup("several failures", [e])\n'
+    ),
+}
+
+
+@pytest.mark.parametrize("name", sorted(WRAPPING_APPS))
+def test_a_refusal_is_inert_whatever_wraps_it_or_prints_it(tmp_path: Path, name: str) -> None:
+    code, stderr = _refused_run(tmp_path, 400, HOSTILE_PROBLEM, app=WRAPPING_APPS[name])
+    assert "request_malformed" in stderr, stderr
+    assert_inert(stderr)
+
+
+def test_a_hook_a_site_installed_is_wrapped_not_overwritten(tmp_path: Path) -> None:
+    site = tmp_path / "sitedir"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(
+        "import sys\n\ndef site_hook(t, v, tb):\n    sys.__excepthook__(t, v, tb)\n\n"
+        "sys.excepthook = site_hook\n",
+        encoding="utf-8",
+    )
+    import os
+
+    from canned_daemon import answering
+    from governed_programs import instrument, plant_spawn_pack
+
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "app.py").write_text(CHILD_APP, encoding="utf-8")
+    (tree / "child.py").write_text(
+        "import subprocess\nsubprocess.run(['true'])\n", encoding="utf-8"
+    )
+    with answering(tmp_path / "d.sock", 400, HOSTILE_PROBLEM) as address:
+        finished = instrument(
+            "run", "--pack", str(plant_spawn_pack(tmp_path)), "--follow-children",
+            "--socket", str(address), "--scope", "local", "--", "app.py",
+            cwd=tree, env={**os.environ, "PYTHONPATH": str(site)},
+        )  # fmt: skip
+    assert "request_malformed" in finished.stderr
+    assert_inert(finished.stderr)
+
+
+ORDINARY_WRAPPED_APP = """\\
+import sys, threading
+if len(sys.argv) > 1:
+    from sayfirst_cli.instrument import display
+    display.install()
+def chained():
+    try:
+        try:
+            raise ValueError("inner \\\\u202e")
+        except ValueError as e:
+            raise RuntimeError("outer") from e
+    finally:
+        pass
+class Unraisable:
+    def __del__(self):
+        raise KeyError("in a finalizer")
+Unraisable()
+t = threading.Thread(target=chained, name="w"); t.start(); t.join()
+try:
+    raise ExceptionGroup("several", [ValueError("a"), KeyError("b")])
+except ExceptionGroup:
+    pass
+import atexit
+atexit.register(lambda: 1 / 0)
+chained()
+"""
+
+
+def test_an_ordinary_chain_and_group_are_rendered_exactly_as_the_interpreter_does(
+    tmp_path: Path,
+) -> None:
+    import subprocess
+
+    script = tmp_path / "ordinary_wrapped.py"
+    script.write_text(ORDINARY_WRAPPED_APP, encoding="utf-8")
+
+    def stderr_of(*argv: str) -> str:
+        return subprocess.run(
+            [sys.executable, str(script), *argv], capture_output=True, text=True, check=False
+        ).stderr
+
+    def unaddressed(text: str) -> str:
+        return re.sub(r"0x[0-9a-f]+", "0x", text)
+
+    plain = stderr_of()
+    assert "RuntimeError: outer" in plain and "Exception ignored" in plain
+    assert "ZeroDivisionError" in plain
+    assert unaddressed(stderr_of("with-display")) == unaddressed(plain)
+
+
+def test_an_ordinary_group_is_rendered_exactly_as_the_interpreter_does(tmp_path: Path) -> None:
+    import subprocess
+
+    script = tmp_path / "group.py"
+    script.write_text(
+        "import sys\nif len(sys.argv) > 1:\n"
+        "    from sayfirst_cli.instrument import display\n    display.install()\n"
+        'raise ExceptionGroup("s", [ValueError("a"), ExceptionGroup("n", [KeyError("b")])])\n',
+        encoding="utf-8",
+    )
+
+    def stderr_of(*argv: str) -> str:
+        return subprocess.run(
+            [sys.executable, str(script), *argv], capture_output=True, text=True, check=False
+        ).stderr
+
+    plain = stderr_of()
+    assert "ExceptionGroup: s" in plain
+    assert stderr_of("with-display") == plain

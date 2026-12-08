@@ -36,7 +36,7 @@ def _install_the_boundary() -> None:
         expected_principal_uid,
     )
 
-    from sayfirst_cli.instrument import display, follow, launch, manifest
+    from sayfirst_cli.instrument import follow, launch, manifest
     from sayfirst_cli.instrument.engine import Engine
 
     configured = json.loads(os.environ[follow.CONFIG_VARIABLE])
@@ -57,8 +57,6 @@ def _install_the_boundary() -> None:
         principal_reference=configured["principal"] or launch.this_account(),
     )
     Engine().install(packs, boundary, scope=profile.scope)
-    # A refusal nobody handles in this child is shown with what the plane said made inert.
-    display.install()
 
 
 def _hand_on_to_any_prior_sitecustomize() -> None:
@@ -106,3 +104,11 @@ if os.environ.get("SAYFIRST_FOLLOW_CHILDREN"):
         ) from failure
 
 _hand_on_to_any_prior_sitecustomize()
+
+if os.environ.get("SAYFIRST_FOLLOW_CHILDREN"):
+    # After the hand-off, so a hook a site's own start-up file installed is the one
+    # wrapped and not one that overwrites ours. A refusal nobody handles in this
+    # child is then shown with what the plane said made inert.
+    from sayfirst_cli.instrument import display
+
+    display.install()

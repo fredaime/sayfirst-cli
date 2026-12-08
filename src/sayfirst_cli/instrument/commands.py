@@ -279,7 +279,10 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         # status for an uncaught exception is 1, this client's « deny », so a
         # shell could not tell a denial from a control plane that could not be
         # asked (article 1). A program that handles the outcome, or raises
-        # something of its own from it, owns its ending and is not read here.
+        # something of its own from it, owns its ending and its code and is not read
+        # here — but what the plane said inside such an exception (its cause, its
+        # context, a group's members) is still shown inert, by `display`, wherever
+        # the interpreter prints it.
         sys.excepthook(type(outcome), outcome, outcome.__traceback__)
         code = ending_for(outcome)
         return exit_codes.EXIT_COULD_NOT_ASK if code is None else code
