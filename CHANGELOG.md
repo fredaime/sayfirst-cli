@@ -6,6 +6,10 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- `instrument verify` starts its harness without the working directory on the
+  harness's import path. A module left in the directory the command runs from
+  (a `tomllib.py`, say) is no longer imported by the verifier; the target still
+  gets the path the interpreter would have given it.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,

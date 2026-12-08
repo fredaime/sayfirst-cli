@@ -183,6 +183,18 @@ sys.argv = [kind, *arguments]
 runpy.run_module(kind, run_name="__main__", alter_sys=True)
 """
 
+#: What runs first when this client's own module is started in a second process
+#: of the SAME interpreter (`module_command`): the module is the first argument.
+#: Started with `-P` as `_BOOTSTRAP` is, and for the same reason it puts the
+#: placeholder at the head of the path rather than leaving it to the flag.
+_MODULE_BOOTSTRAP: Final[str] = f"""\
+import runpy, sys
+sys.path.insert(0, {launch.HANDED_OVER_HEAD!r})
+module = sys.argv[1]
+sys.argv = [module, *sys.argv[2:]]
+runpy.run_module(module, run_name="__main__", alter_sys=True)
+"""
+
 #: The second argument that asks for this client's own command line.
 _COMMAND: Final[str] = "command"
 
@@ -439,13 +451,23 @@ def command_in(executable: str, kind: str, *arguments: str) -> list[str]:
 def module_command(module: str, *arguments: str) -> list[str]:
     """How this process starts one of this client's own modules in a second process.
 
-    `sys.executable -m module` wherever this client is installed in the running
-    interpreter. In an interpreter that was LENT it, that spelling finds
+    Wherever this client is installed in the running interpreter, the module is
+    run from a short bootstrap in an interpreter started with `-P`, not with
+    `-m`: `-m` puts the working directory first on the import path, and a
+    `tomllib.py` left in the directory the command runs from would then run
+    inside the harness. The bootstrap puts `launch.HANDED_OVER_HEAD` at the head
+    instead, the placeholder `command_in` uses, because the launcher replaces
+    the head with what the target's own interpreter would have put there
+    (`launch._the_head_for`), and a bare `-P` would be read as the person's own
+    request for a safe path and take the working directory away from a target
+    named `-m`.
+
+    In an interpreter that was LENT this client, that spelling finds
     nothing — the second process starts with no finder — so the lending is
     handed on with the command.
     """
     if _inherited() is None:
-        return [sys.executable, "-m", module, *arguments]
+        return [sys.executable, "-P", "-c", _MODULE_BOOTSTRAP, module, *arguments]
     return command_in(sys.executable, module, *arguments)
 
 

@@ -2513,3 +2513,36 @@ def test_an_ungoverned_run_requires_no_correlation() -> None:
         correlation=None,
     )
     assert harness._this_runs_correlation(chain, {"correlation": None}) is True
+
+
+def test_the_harness_runs_no_module_from_the_working_directory(tmp_path: Path) -> None:
+    """A module planted in the directory `verify` is run from never executes in the harness.
+
+    `tomllib` is one the harness imports for certain. Started with `-m` and no
+    `-P`, the interpreter puts the working directory first on its path, so a
+    `tomllib.py` left in a shared directory ran inside the verifier, under the
+    uid of the person verifying, and the verdict stayed "governed".
+    """
+    pack = plant_spawn_pack(tmp_path)
+    marker = tmp_path / "the-planted-module-ran"
+    tree = a_quiet_tree(tmp_path)
+    (tree / "tomllib.py").write_text(
+        f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n"
+        "raise ImportError('planted')\n",
+        encoding="utf-8",
+    )
+    routes = {"/scopes/": (200, [no_evidence_page()])}
+    with answering_by_path(tmp_path / "d.sock", routes) as address:
+        verify(
+            "--pack",
+            str(pack),
+            "--socket",
+            str(address),
+            "--scope",
+            "local",
+            "--ungoverned",
+            "--",
+            "app.py",
+            cwd=tree,
+        )
+    assert not marker.exists(), "a module from the working directory ran inside the harness"
