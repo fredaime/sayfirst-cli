@@ -79,7 +79,7 @@ WORKFLOW_CODE = _code(WORKFLOW_TEXT)
 
 #: The action versions this repository will run. `v4` runs on Node 20, which
 #: GitHub deprecated; a warning nobody clears is a warning nobody reads.
-CHECKOUT = "v5"
+CHECKOUT = "fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"  # actions/checkout v5.1.0, by commit
 
 #: The job that reads the sign-offs of a change. Article 15 asks for the trailer
 #: and article 16 calls the check required; the job is where "runs on every pull
