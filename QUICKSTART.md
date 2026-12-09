@@ -495,7 +495,7 @@ verification: intact
 saved: closed.json (19 entries)
 ```
 
-Coverage is `complete` — nothing in that range is missing — and the check still says
+Coverage is `complete` — every entry the bundle carries lies in an epoch the daemon closed (the bundle says so itself, and nothing here checks that nothing was cut from its end) — and the check still says
 `unverifiable`, exit `7`, because section 4 put a person in that range: an approval,
 and every decision that follows from one — the run it authorised, and any
 `approval_rejected` denial — re-derives as `unverifiable` with the cause

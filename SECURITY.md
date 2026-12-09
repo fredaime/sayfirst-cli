@@ -143,7 +143,7 @@ Stated plainly rather than left for a reader to discover.
   removed from the end of a chain are not noticed. The exit codes are unchanged.
 - **Per-user mode puts no person between a hostile program and its approvals.**
   The governed program shares the daemon's user id, so it can edit its own policy
-  and approve its own suspensions. No deployment of this version prevents a
+  and approve its own suspensions. No deployment this version provides prevents a
   governed program from approving its own suspension; separating the one who asks
   from the one who approves is planned, with no date.
 - **`instrument verify` checks the path it walked and nothing about a path it did

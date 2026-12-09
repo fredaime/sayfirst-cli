@@ -45,7 +45,7 @@ anything that matters: *may I do this, with these arguments, as this account?*
   restarts. In per-user mode the program runs under the daemon's own user id, so
   it can edit its policy and approve its own suspensions: that mode does not put
   a person in the loop against a program that is hostile or has been
-  manipulated, and no deployment of this version prevents a governed program
+  manipulated, and no deployment this version provides prevents a governed program
   from approving its own suspension.
 - **Every decision leaves a record**, and `sayfirst evidence export` saves a
   bundle a third party verifies offline, with the contract alone.
@@ -217,7 +217,7 @@ be asked. A misused invocation is `64`; a usage error is `2` everywhere.
   `confirmed` with `coverage: complete`. Output and exit codes are unchanged.
 - **Per-user mode is not a person in the loop against a hostile program.** The
   program shares the daemon's user id, so it can edit its policy and approve its
-  own suspensions; no deployment of this version prevents the latter.
+  own suspensions; no deployment this version provides prevents the latter.
 - **`instrument run` can fail open, and that is why `verify` exists.** An effect
   the interposition does not reach runs unasked — a decision never taken, not a
   denial overridden. `verify` reports it as this client's own finding, `6`, and

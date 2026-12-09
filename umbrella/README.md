@@ -2,8 +2,10 @@
 # SayFirst (`sayfirst`) — ask before you act
 
 **SayFirst is open-source runtime governance for AI agents: a local control
-plane a program asks before an effect, a person who approves what waits, and
-evidence anyone can verify offline.**
+plane a program asks before an effect, an approval for what waits (which a
+governed program can give itself in every deployment this version provides), and
+evidence that an offline check finds consistent with itself, not authentic or
+complete.**
 
 [![PyPI - sayfirst](https://img.shields.io/pypi/v/sayfirst.svg?label=PyPI%20sayfirst)](https://pypi.org/project/sayfirst/)
 [![PyPI - sayfirst-cli](https://img.shields.io/pypi/v/sayfirst-cli.svg?label=PyPI%20sayfirst-cli)](https://pypi.org/project/sayfirst-cli/)
