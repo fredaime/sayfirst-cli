@@ -113,6 +113,34 @@ def test_what_the_daemon_names_is_escaped(replay):
     assert "x\\x1b[2Jy" in stdout
 
 
+def test_rule_and_digest_are_escaped(replay):
+    replay((200, {**waiting("sha256:a\x1b[2J"), "rule_id": "r\x1b[2Jx"}))
+    _, stdout, _ = run("show", *arguments())
+    assert "\x1b" not in stdout
+    assert "rule: r\\x1b[2Jx\n" in stdout
+    assert "arguments_digest: sha256:a\\x1b[2J\n" in stdout
+
+
+@pytest.mark.parametrize(
+    "principal",
+    [None, {"name": "build"}, {"kind": "process", "uid": "1000", "name": "b"}, "build", ["x"], 7],
+)
+def test_a_principal_off_its_schema_reads_unknown(replay, principal):
+    replay((200, {**waiting("sha256:" + "a" * 64), "principal": principal}))
+    _, stdout, _ = run("show", *arguments())
+    assert "requested_by: unknown\n" in stdout
+    assert "None" not in stdout
+    assert "{" not in stdout
+
+
+def test_other_members_off_their_schema_read_unknown_not_a_repr(replay):
+    replay((200, {**waiting(7), "rule_id": None}))
+    _, stdout, _ = run("show", *arguments())
+    assert "rule: unknown\n" in stdout
+    assert "arguments_digest: unknown\n" in stdout
+    assert "None" not in stdout
+
+
 # -- show ----------------------------------------------------------------
 
 

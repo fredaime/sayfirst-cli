@@ -45,24 +45,30 @@ _NO_DIGEST: Final = "none declared"
 
 
 def _requester(document: Mapping[str, object]) -> str:
-    """Who asked, as the wait names them — never the person who resolved it."""
-    if "principal" not in document:
-        return _UNKNOWN
-    principal = document["principal"]
-    if isinstance(principal, Mapping) and {"kind", "uid", "name"} <= principal.keys():
-        return (
-            f"{render.escape(principal['kind'])} {render.escape(principal['name'])}"
-            f" (uid {render.escape(principal['uid'])})"
-        )
-    return render.escape(principal)
+    """Who asked, as the wait names them — never the person who resolved it.
+
+    Only the published shape is read; absent, `null` or any other shape is
+    `unknown`, never a Python repr of what the daemon sent.
+    """
+    principal = document.get("principal")
+    if isinstance(principal, Mapping):
+        kind, uid, name = principal.get("kind"), principal.get("uid"), principal.get("name")
+        if (
+            isinstance(kind, str)
+            and isinstance(name, str)
+            and isinstance(uid, int)
+            and not isinstance(uid, bool)
+        ):
+            return f"{render.escape(kind)} {render.escape(name)} (uid {uid})"
+    return _UNKNOWN
 
 
 def _known(document: Mapping[str, object], name: str, *, null: str = _UNKNOWN) -> str:
-    """A member as sent: absent is unknown, `null` is `null` text, never a guess."""
-    if name not in document:
-        return _UNKNOWN
-    value = document[name]
-    return null if value is None else render.escape(value)
+    """A text member as sent: absent or not text is unknown; `null` says `null`."""
+    value = document.get(name)
+    if isinstance(value, str):
+        return render.escape(value)
+    return null if name in document and value is None else _UNKNOWN
 
 
 def _write_approval(document: Mapping[str, object], stream: TextIO) -> None:
@@ -77,9 +83,10 @@ def _write_approval(document: Mapping[str, object], stream: TextIO) -> None:
     # What the wait is about, before its state: two waits of one capability
     # differ here, by who asked and by the arguments' digest. The requester
     # (`requested_by`) is not `person`, who resolved it.
-    stream.write(f"capability: {_stated(document.get('capability'))}\n")
-    stream.write(f"scope: {_stated(document.get('scope'))}\n")
+    stream.write(f"capability: {_known(document, 'capability')}\n")
+    stream.write(f"scope: {_known(document, 'scope')}\n")
     stream.write(f"requested_by: {_requester(document)}\n")
+    # `null` is not a published value of `rule_id`: it reads unknown.
     stream.write(f"rule: {_known(document, 'rule_id')}\n")
     stream.write(f"arguments_digest: {_known(document, 'arguments_digest', null=_NO_DIGEST)}\n")
     stream.write(f"state: {render.escape(document['state'])}\n")

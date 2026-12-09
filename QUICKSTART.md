@@ -283,8 +283,8 @@ decision: ace43a8a-88ad-4907-8e91-4e978af85604
 capability: process.spawn
 scope: local
 requested_by: user you (uid 1000)
-rule: unknown
-arguments_digest: none declared
+rule: local-processes-run
+arguments_digest: sha256:5ac49af9d62ef8e8247baca710665642b23b7ab674e631ebb2a23b2e831c3fbd
 state: pending
 requested_at: 2026-09-28T23:06:51.035245Z
 deadline: 2026-09-28T23:11:51.035245Z
@@ -296,8 +296,8 @@ decision: ace43a8a-88ad-4907-8e91-4e978af85604
 capability: process.spawn
 scope: local
 requested_by: user you (uid 1000)
-rule: unknown
-arguments_digest: none declared
+rule: local-processes-run
+arguments_digest: sha256:5ac49af9d62ef8e8247baca710665642b23b7ab674e631ebb2a23b2e831c3fbd
 state: approved
 requested_at: 2026-09-28T23:06:51.035245Z
 deadline: 2026-09-28T23:11:51.035245Z
