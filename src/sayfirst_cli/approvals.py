@@ -38,15 +38,50 @@ def _stated(value: object) -> str:
     return render.NOT_STATED if value is None else render.escape(value)
 
 
+#: What a person reads for a member the daemon did not send (a daemon older
+#: than the members), as against one it sent as `null`.
+_UNKNOWN: Final = "unknown"
+_NO_DIGEST: Final = "none declared"
+
+
+def _requester(document: Mapping[str, object]) -> str:
+    """Who asked, as the wait names them — never the person who resolved it."""
+    if "principal" not in document:
+        return _UNKNOWN
+    principal = document["principal"]
+    if isinstance(principal, Mapping) and {"kind", "uid", "name"} <= principal.keys():
+        return (
+            f"{render.escape(principal['kind'])} {render.escape(principal['name'])}"
+            f" (uid {render.escape(principal['uid'])})"
+        )
+    return render.escape(principal)
+
+
+def _known(document: Mapping[str, object], name: str, *, null: str = _UNKNOWN) -> str:
+    """A member as sent: absent is unknown, `null` is `null` text, never a guess."""
+    if name not in document:
+        return _UNKNOWN
+    value = document[name]
+    return null if value is None else render.escape(value)
+
+
 def _write_approval(document: Mapping[str, object], stream: TextIO) -> None:
     """The members a person reads about one wait — read or resolved alike.
 
-    `person` only where the record has one: the contract renders it only then
+    `person` (who resolved it) only where the record has one: the contract renders it only then
     (article 12 names the person; a wait nobody acted on has none), so its
     absence is not « not stated » but no line at all.
     """
     stream.write(f"approval: {render.escape(document['approval_ref'])}\n")
     stream.write(f"decision: {render.escape(document['decision_ref'])}\n")
+    # What the wait is about, before its state: two waits of one capability
+    # differ here, by who asked and by the arguments' digest. The requester
+    # (`requested_by`) is not `person`, who resolved it.
+    stream.write(f"capability: {_stated(document.get('capability'))}\n")
+    stream.write(f"scope: {_stated(document.get('scope'))}\n")
+    stream.write(f"requested_by: {_requester(document)}\n")
+    stream.write(f"rule: {_known(document, 'rule_id')}\n")
+    stream.write(f"arguments_digest: {_known(document, 'arguments_digest', null=_NO_DIGEST)}\n")
     stream.write(f"state: {render.escape(document['state'])}\n")
     stream.write(f"requested_at: {render.escape(document['requested_at'])}\n")
     stream.write(f"deadline: {render.escape(document['deadline'])}\n")

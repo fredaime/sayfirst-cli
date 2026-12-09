@@ -6,6 +6,12 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- `approvals show`, `approve` and `reject` now say what a wait is about:
+  `capability`, `scope`, `requested_by` (the principal who asked, not the
+  person who resolved it, which stays `person`), `rule` and `arguments_digest`,
+  before `state`. A member an older daemon does not send reads `unknown`; a
+  `null` digest reads `none declared`. Every value goes through `render.escape`;
+  `--json` is unchanged.
 - Text output no longer writes raw control or bidirectional characters. Every
   value the control plane or a file supplies (a `correlation`, a `reason`, a
   bundle member, a file name) goes through one function, `render.escape`,
