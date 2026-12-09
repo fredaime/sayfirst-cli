@@ -400,7 +400,7 @@ Such a library can be **governed** (a pack wrapping `requests.Session.request`
 asks before the call, and `instrument run` would honour it); it cannot be
 **verified**, and article 9's gate requires the verifier to inspect every shipped
 pack. Shipping one anyway would either fail that gate or make the verifier key on
-a shared event — weakening the one-event-per-effect rule the whole proof rests
+a shared event — weakening the one-event-per-effect rule the whole check rests
 on. Closing this needs a verifier that can be given a library-specific
 confirmation without trusting the engine for it, which is a change to what the
 verifier is; until then, these are governed by writing the wrapper by hand

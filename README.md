@@ -6,8 +6,9 @@
 runtime governance for AI agents and the programs they drive.** A governed
 program asks a local daemon before an effect and does only what was allowed;
 `sayfirst` puts that question in front of a program that was never written for
-it, holds what waits for a person until one approves it, and exports evidence
-anyone can verify offline.
+it, holds what waits for an approval (which a governed program can give itself in
+this version), and exports evidence that an offline check finds consistent with
+itself, not authentic or complete.
 
 [![PyPI - sayfirst-cli](https://img.shields.io/pypi/v/sayfirst-cli.svg?label=PyPI%20sayfirst-cli)](https://pypi.org/project/sayfirst-cli/)
 [![PyPI - sayfirst-control-plane](https://img.shields.io/pypi/v/sayfirst-control-plane.svg?label=PyPI%20sayfirst-control-plane)](https://pypi.org/project/sayfirst-control-plane/)
