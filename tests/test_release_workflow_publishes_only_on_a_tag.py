@@ -216,9 +216,10 @@ def _unpinned_release_tools(text: str) -> list[str]:
 
     One reading of the rule, so that the green case and the planted mutations
     below ask the same question: two copies of one rule is how a guard and its
-    own probe stop agreeing. The gate workflow is deliberately not held to this
-    — it reports on the tree under the toolchain of the day, which is what a
-    gate is for.
+    own probe stop agreeing. The gate workflow is deliberately not held to a
+    pinned tool VERSION — it reports on the tree under the toolchain of the day,
+    which is what a gate is for; its actions are still pinned by commit, which
+    `tests/test_actions_are_pinned_by_commit.py` holds.
     """
     lines = text.splitlines()
     problems: list[str] = []
