@@ -108,7 +108,8 @@ silence, and it never ends in a traceback.
 ## Verifying
 
 `sayfirst instrument verify --pack PACK … --scope S -- <program>`
-proves one thing about one run: **every effect of a kind a designated pack
+checks one thing about one run, and only for a cooperative program — one that
+behaves as asked; a hostile program can forge the verdict: **every effect of a kind a designated pack
 names was preceded by a decision.** It proves it from two sources and no
 third — the events the interpreter itself reports (`sys.addaudithook`) and the
 scope's evidence chain as the daemon recorded it. It shares no state with the

@@ -38,7 +38,12 @@ The plane's `verification` and recorded grades are displayed unchanged. Local
 check results are labelled separately: a mismatch is a finding, never a
 replacement verdict. An unavailable recipe, unknown version or insufficient
 coverage cannot become success. A matching digest does not establish
-authenticity or upgrade the recorded integrity grade. The gate exercises the
+authenticity or upgrade the recorded integrity grade. `confirmed` therefore
+means that the bundle is consistent with itself, and only that: the check takes
+no key and no signature, so it does not say the bundle is authentic or
+complete, and a bundle fabricated for the purpose can be `confirmed` with
+`coverage: complete`. The same holds of `coverage: complete`, which is read from
+markers the bundle carries. The gate exercises the
 contract's published valid, partial-range and broken/gapped-chain vectors
 with the contract distribution installed and no code of the control plane
 (`tests/test_offline_audit_vectors.py`); the dependency-closure guard, which
@@ -50,7 +55,8 @@ lifetime. Historical records may be read and saved as evidence; they never
 authorize a later effect. Never reconstruct minimized payloads, repair the
 chain, or invent a disclosure register (articles 1, 7, 10 and 11).
 
-**What a bundle can prove, and when.** The verifier's coverage is `complete`
+**What a bundle can establish, and when.** (Consistency with itself, as above;
+never origin, and never that nothing is missing from the end of a chain.) The verifier's coverage is `complete`
 only when every asynchronous entry in the bundle lies inside a recovery epoch
 the daemon closed with a `clean_stop`. An export of a daemon's still-open epoch
 therefore verifies with `coverage: unknown`, and `evidence audit --file` exits

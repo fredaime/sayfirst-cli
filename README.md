@@ -42,13 +42,19 @@ anything that matters: *may I do this, with these arguments, as this account?*
 - **A person is in the loop by construction, not by dashboard.** A suspension
   is a wait. `sayfirst approvals approve` ends it once, the deadline comes from
   the policy, and a rejection stands until that deadline, or until the daemon
-  restarts.
+  restarts. In per-user mode the program runs under the daemon's own user id, so
+  it can edit its policy and approve its own suspensions: that mode does not put
+  a person in the loop against a program that is hostile or has been
+  manipulated, and no deployment of this version prevents a governed program
+  from approving its own suspension.
 - **Every decision leaves a record**, and `sayfirst evidence export` saves a
   bundle a third party verifies offline, with the contract alone.
 - **The evidence is honest about itself.** An export of an epoch the daemon has
   not closed verifies « coverage unknown » rather than pretending, and a
   decision a person granted re-derives as « unverifiable », because a policy
-  file cannot re-derive a human act.
+  file cannot re-derive a human act. « Confirmed » means a bundle is consistent
+  with itself, not that it is authentic or complete: no key and no signature are
+  involved, so a fabricated bundle can be confirmed.
 
 ```mermaid
 flowchart LR
@@ -111,7 +117,7 @@ $ sayfirst-daemon down        # stops the daemon `up` started, and only that one
 ```
 
 [`QUICKSTART.md`](QUICKSTART.md) walks all of it — allow, deny, a suspension and
-a person's answer, the proof, the chain read back and exported — and every
+a person's answer, the check, the chain read back and exported — and every
 command on that page was run, in that order, before it was written down.
 
 ### What the index holds
@@ -146,8 +152,10 @@ asked about first, reversibly and writing nothing anywhere; a program spelled
 `python3 app.py` (or `python app.py` inside an activated environment) is
 handed, whole command and all, to the interpreter that was named, so it keeps
 its own environment's dependencies; `instrument verify` runs it again under the
-interpreter's own audit hook and proves, from that and the scope's evidence
-chain alone, that every effect of a named kind was preceded by a decision;
+interpreter's own audit hook and checks, from that and the scope's evidence
+chain alone, that every effect of a named kind was preceded by a decision — a
+verdict that holds for a cooperative program only, since a hostile one can forge
+it;
 `instrument apply` is reserved for the committed code modification and refuses,
 saying so. `sayfirst packs list` prints the packs this
 distribution ships — `database`, `http-client`, `subprocess` — each of which
@@ -200,6 +208,16 @@ be asked. A misused invocation is `64`; a usage error is `2` everywhere.
 - **Nothing here confines anything.** A program that does not call the boundary
   is not governed; pair the system with operating-system sandboxing for code you
   do not trust ([`SECURITY.md`](SECURITY.md)).
+- **`instrument verify` vouches for a cooperative program only.** A hostile
+  program can forge its verdict, so `governed` is not proof about a program you
+  do not trust.
+- **`confirmed` is not « authentic » and not « complete ».** An offline check of
+  a bundle (`evidence audit --file`, `exports`) uses no key and no signature: it
+  says the bundle is consistent with itself, and a fabricated bundle can be
+  `confirmed` with `coverage: complete`. Output and exit codes are unchanged.
+- **Per-user mode is not a person in the loop against a hostile program.** The
+  program shares the daemon's user id, so it can edit its policy and approve its
+  own suspensions; no deployment of this version prevents the latter.
 - **`instrument run` can fail open, and that is why `verify` exists.** An effect
   the interposition does not reach runs unasked — a decision never taken, not a
   denial overridden. `verify` reports it as this client's own finding, `6`, and

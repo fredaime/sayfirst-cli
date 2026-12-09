@@ -104,7 +104,9 @@ def build_parser() -> argparse.ArgumentParser:
         help=interpreter.TARGET_HELP,
     )
     verify.add_arguments(
-        verbs.add_parser("verify", help="prove every named effect of a program was decided")
+        verbs.add_parser(
+            "verify", help="check that every named effect of a cooperative program was decided"
+        )
     )
     # Declared so that `--help` names every verb this command answers, article 2's
     # rule about a help text being a claim. `main` answers this one before the
