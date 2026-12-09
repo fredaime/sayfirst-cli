@@ -147,7 +147,7 @@ if [ "$mode" = full ]; then
     --no-index --find-links "$wheelhouse" \
     "$contract_pin" "$boundary_pin"
 fi
-uv pip install --quiet --python "$python" pytest==8.4.1 ruff==0.12.12
+uv pip install --quiet --python "$python" pytest==8.4.1 pyyaml==6.0.3 ruff==0.12.12
 uv pip install --quiet --python "$python" --no-deps --editable "$repository"
 
 # Asked of the same rule the tests use, rather than of a second reading of it
