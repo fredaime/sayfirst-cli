@@ -13,6 +13,24 @@ declares; a release with no section fails the gate.
   guard holds each of those links to the one address decided for it. Both
   READMEs open with the same summary and the same links.
 
+## 0.4.0
+
+- The contract and the boundary move to 0.4.0, which publish contract
+  generation 2. This client speaks generation 2 only and does not fall back to
+  generation 1. Upgrade the daemon first: a daemon of 0.3.3 answers a request
+  of generation 2 with `generation_unsupported`, and this client then says
+  that the daemon is older than this client and must be upgraded, and exits
+  « could not ask ».
+- Generation 2 refuses control characters, line and paragraph separators,
+  directional formatting characters and lone surrogates in `--correlation`
+  (which is visible ASCII only) and in `--reason`; such a request is refused
+  by name (`request_malformed`) and nothing is recorded. The daemon of 0.4.0
+  still accepts them from a client that declares generation 1, and records
+  written before keep them, so they can still reach this client's output from
+  a daemon's records or from a bundle someone hands you.
+- A bundle exported under generation 1 (`contract_version` `"1"`) still
+  verifies offline.
+
 ## 0.3.3
 
 - A second distribution is built from this repository: `sayfirst`, the product

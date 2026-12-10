@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 [project]
 name = "sayfirst"
-version = "0.3.3"
+version = "0.4.0"
 description = "SayFirst, installed whole: the control plane, its daemon and its command — runtime governance for AI agents, asked before an effect"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
@@ -42,9 +42,9 @@ classifiers = [
 # 14). What installing THIS distribution brings is measured the same way, by
 # `scripts/check_umbrella_install.py`.
 dependencies = [
-  "sayfirst-cli==0.3.3",
-  "sayfirst-control-plane==0.3.3",
-  "sayfirstd==0.3.3",
+  "sayfirst-cli==0.4.0",
+  "sayfirst-control-plane==0.4.0",
+  "sayfirstd==0.4.0",
 ]
 
 [project.urls]

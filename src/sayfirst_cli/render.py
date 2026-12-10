@@ -140,3 +140,19 @@ def write_problem(document: Mapping[str, object], stream: TextIO, *, could_not_a
     stream.write(f"{kind}: {document['code']}: {document['message']}\n")
     retryable = document.get("retryable")
     stream.write(f"retryable: {NOT_STATED if retryable is None else str(retryable).lower()}\n")
+    if document.get("code") == GENERATION_UNSUPPORTED:
+        stream.write(GENERATION_HINT)
+
+
+GENERATION_UNSUPPORTED = "generation_unsupported"
+GENERATION_HINT = (
+    "hint: this client speaks only the contract generation of its own release and never "
+    "falls back to an older one; a daemon of an earlier release does not serve it, so "
+    "upgrade the daemon first.\n"
+)
+"""What a reader is told when the generation is the problem (article 13).
+
+A daemon of an earlier release answers a request of this generation with
+`generation_unsupported`, and the code alone does not say which side is
+behind. This client never retries in another generation, so the line says
+what to do instead."""
