@@ -28,6 +28,14 @@ declares; a release with no section fails the gate.
   still accepts them from a client that declares generation 1, and records
   written before keep them, so they can still reach this client's output from
   a daemon's records or from a bundle someone hands you.
+- A daemon refuses a peer it does not admit before it reads which generation
+  the request speaks, so the refusal comes in the oldest generation it
+  serves. This client reports those admission refusals (`peer_not_admitted`,
+  `peer_uid_unmapped`, `peer_credential_unavailable`,
+  `principal_groups_unavailable`) by their own code and message under any
+  generation it knows, with the exit a daemon of 0.3.3 gave them; any other
+  answer in another generation than the one asked in is still « could not
+  ask » with `generation_unsupported`.
 - A bundle exported under generation 1 (`contract_version` `"1"`) still
   verifies offline.
 

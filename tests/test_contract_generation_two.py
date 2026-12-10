@@ -132,6 +132,54 @@ def test_a_daemon_of_an_earlier_release_is_named_and_never_asked_in_another_gene
     assert stdout == ""
 
 
+ADMISSION = {
+    "peer_not_admitted": (403, exit_codes.EXIT_REFUSED, "refused"),
+    "peer_uid_unmapped": (403, exit_codes.EXIT_REFUSED, "refused"),
+    "peer_credential_unavailable": (503, exit_codes.EXIT_COULD_NOT_ASK, "could not ask"),
+    "principal_groups_unavailable": (503, exit_codes.EXIT_COULD_NOT_ASK, "could not ask"),
+}
+
+
+@pytest.mark.parametrize("generation", [1, 2])
+@pytest.mark.parametrize("code", sorted(ADMISSION))
+def test_an_admission_refusal_is_told_by_its_own_reason_in_any_served_generation(
+    tmp_path: Path, code: str, generation: int
+) -> None:
+    """A daemon refuses an unadmitted peer before reading which generation it speaks,
+    so the refusal comes in the oldest generation it serves; it is still reported
+    as what it is, with the exit a daemon of the earlier release gave it."""
+    status, exit_code, kind = ADMISSION[code]
+    refusal = {
+        "contract_generation": generation,
+        "code": code,
+        "message": "the reason the daemon gave",
+        "retryable": False,
+    }
+    with answering(tmp_path / "d.sock", status, refusal) as socket_path:
+        code_seen, stdout, stderr = run(
+            "ask", "--capability", "example.effect", "--socket", str(socket_path)
+        )
+    assert code_seen == exit_code, (stdout, stderr)
+    assert f"{kind}: {code}: the reason the daemon gave" in stderr
+    assert "generation_unsupported" not in stderr
+    assert stdout == ""
+
+
+def test_any_other_refusal_in_another_generation_is_still_could_not_ask(tmp_path: Path) -> None:
+    refusal = {
+        "contract_generation": 1,
+        "code": "request_malformed",
+        "message": "correlation does not match the published pattern",
+        "retryable": False,
+    }
+    with answering(tmp_path / "d.sock", 400, refusal) as socket_path:
+        code, stdout, stderr = run(
+            "ask", "--capability", "example.effect", "--socket", str(socket_path)
+        )
+    assert code == exit_codes.EXIT_COULD_NOT_ASK, (stdout, stderr)
+    assert "generation_unsupported" in stderr
+
+
 def test_a_bundle_exported_under_generation_one_still_verifies_offline(tmp_path: Path) -> None:
     vectors = {
         vector["name"]: vector
