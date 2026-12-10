@@ -129,6 +129,8 @@ def test_a_daemon_of_an_earlier_release_is_named_and_never_asked_in_another_gene
     assert code == exit_codes.EXIT_COULD_NOT_ASK, (stdout, stderr)
     assert "generation_unsupported" in stderr
     assert "upgrade the daemon first" in stderr
+    assert "refused this request before reading which generation it speaks" in stderr
+    assert "carried the problem generation_unsupported" in stderr
     assert stdout == ""
 
 
@@ -178,6 +180,56 @@ def test_any_other_refusal_in_another_generation_is_still_could_not_ask(tmp_path
         )
     assert code == exit_codes.EXIT_COULD_NOT_ASK, (stdout, stderr)
     assert "generation_unsupported" in stderr
+
+
+#: What a daemon of this release answers for an admitted request when it was
+#: composed without a policy authority, word for word, in the generation the
+#: request declared (held on the daemon's side by
+#: `test_an_admission_refusal_reads_in_every_served_generation.py`).
+UNSERVED = {
+    "evidence history": ["evidence", "history", "--scope", "local", "--from", "1"],
+    "explain": ["explain", "--scope", "local", "--decision", "x"],
+    "approvals approve": ["approvals", "approve", "--scope", "local", "--approval", "x"],
+}
+
+
+@pytest.mark.parametrize("name", sorted(UNSERVED))
+def test_an_operation_a_daemon_does_not_serve_is_refused_as_such(tmp_path: Path, name: str) -> None:
+    refusal = {
+        "contract_generation": CONTRACT_GENERATION,
+        "code": "operation_unknown",
+        "message": "operation is not defined",
+        "retryable": False,
+    }
+    with answering(tmp_path / "d.sock", 404, refusal) as socket_path:
+        code, stdout, stderr = run(*UNSERVED[name], "--socket", str(socket_path))
+    assert code == exit_codes.EXIT_REFUSED, (stdout, stderr)
+    assert "refused: operation_unknown: " in stderr
+    assert "operation is not defined" in stderr
+    assert "hint:" not in stderr
+
+
+def test_a_body_the_daemon_did_not_read_names_the_refusal_and_both_causes(tmp_path: Path) -> None:
+    """A body past the bound a daemon reads is refused before its generation is,
+    so the refusal is in the oldest generation served: this client cannot read
+    it, names what it carried, and does not claim the daemon is older."""
+    refusal = {
+        "contract_generation": 1,
+        "code": "request_malformed",
+        "message": "Content-Length '70120' is past the 65536 bytes this daemon reads",
+        "retryable": False,
+    }
+    with answering(tmp_path / "d.sock", 400, refusal) as socket_path:
+        code, stdout, stderr = run(
+            "ask", "--capability", "example.effect", "--scope", "local",
+            "--correlation", "a" * 70000, "--socket", str(socket_path),
+        )  # fmt: skip
+    assert code == exit_codes.EXIT_COULD_NOT_ASK, (stdout, stderr)
+    assert "could not ask: generation_unsupported: " in stderr
+    assert "it carried the problem request_malformed" in stderr
+    assert "Either the daemon is of an earlier release" in stderr
+    assert "refused this request before reading which generation it speaks" in stderr
+    assert stdout == ""
 
 
 def test_a_bundle_exported_under_generation_one_still_verifies_offline(tmp_path: Path) -> None:

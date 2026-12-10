@@ -146,13 +146,16 @@ def write_problem(document: Mapping[str, object], stream: TextIO, *, could_not_a
 
 GENERATION_UNSUPPORTED = "generation_unsupported"
 GENERATION_HINT = (
-    "hint: this client speaks only the contract generation of its own release and never "
-    "falls back to an older one; a daemon of an earlier release does not serve it, so "
-    "upgrade the daemon first.\n"
+    "hint: the daemon did not answer in the contract generation this client speaks, "
+    "and this client never falls back to another. Either the daemon is of an earlier "
+    "release that does not serve this generation (upgrade the daemon first), or it "
+    "refused this request before reading which generation it speaks (the refusal it "
+    "carried, if any, is named above).\n"
 )
 """What a reader is told when the generation is the problem (article 13).
 
-A daemon of an earlier release answers a request of this generation with
-`generation_unsupported`, and the code alone does not say which side is
-behind. This client never retries in another generation, so the line says
-what to do instead."""
+The code alone does not say why, and this client cannot tell the two causes
+apart: a daemon of an earlier release answers a request of this generation in
+its own, and a daemon of this release answers a request it refused before
+reading its generation — a body past the bound it reads — in the oldest
+generation it serves. So the line names both, and claims neither."""

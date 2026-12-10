@@ -35,7 +35,11 @@ declares; a release with no section fails the gate.
   `principal_groups_unavailable`) by their own code and message under any
   generation it knows, with the exit a daemon of 0.3.3 gave them; any other
   answer in another generation than the one asked in is still « could not
-  ask » with `generation_unsupported`.
+  ask » with `generation_unsupported`, and the message names the problem the
+  answer carried. The line that follows names both causes this client cannot
+  tell apart — a daemon of an earlier release, or a refusal given before the
+  daemon read which generation the request speaks, such as a body past the
+  bound it reads — and claims neither.
 - A bundle exported under generation 1 (`contract_version` `"1"`) still
   verifies offline.
 
