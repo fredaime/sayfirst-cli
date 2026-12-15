@@ -280,6 +280,11 @@ Nothing ran, and a person is being waited for. Read the wait, then end it:
 $ sayfirst approvals show --approval 93684c01-f9e8-4f27-9ad8-6c2be85306c5 --scope local
 approval: 93684c01-f9e8-4f27-9ad8-6c2be85306c5
 decision: ace43a8a-88ad-4907-8e91-4e978af85604
+capability: process.spawn
+scope: local
+requested_by: user you (uid 1000)
+rule: local-processes-run
+arguments_digest: sha256:5ac49af9d62ef8e8247baca710665642b23b7ab674e631ebb2a23b2e831c3fbd
 state: pending
 requested_at: 2026-09-28T23:06:51.035245Z
 deadline: 2026-09-28T23:11:51.035245Z
@@ -288,6 +293,11 @@ reason: not stated
 $ sayfirst approvals approve --approval 93684c01-f9e8-4f27-9ad8-6c2be85306c5 --scope local --reason "checked by hand"
 approval: 93684c01-f9e8-4f27-9ad8-6c2be85306c5
 decision: ace43a8a-88ad-4907-8e91-4e978af85604
+capability: process.spawn
+scope: local
+requested_by: user you (uid 1000)
+rule: local-processes-run
+arguments_digest: sha256:5ac49af9d62ef8e8247baca710665642b23b7ab674e631ebb2a23b2e831c3fbd
 state: approved
 requested_at: 2026-09-28T23:06:51.035245Z
 deadline: 2026-09-28T23:11:51.035245Z

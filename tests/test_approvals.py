@@ -52,6 +52,95 @@ def replay(monkeypatch):
     return arrange
 
 
+# -- what the wait is about --------------------------------------------------
+
+
+def waiting(digest: object, *, requester: str = "build") -> dict[str, object]:
+    return approval_record(
+        state="pending",
+        capability="example.waits",
+        principal={"kind": "process", "uid": 1000, "name": requester},
+        arguments_digest=digest,
+        rule_id="review-waits",
+    )
+
+
+def test_two_waits_of_one_capability_read_differently(replay):
+    first = "sha256:" + "a" * 64
+    second = "sha256:" + "b" * 64
+    replay((200, waiting(first)), (200, waiting(second)))
+    _, one, _ = run("show", *arguments())
+    _, two, _ = run("show", *arguments())
+    assert one != two
+    assert f"arguments_digest: {first}\n" in one
+    assert f"arguments_digest: {second}\n" in two
+    for text in (one, two):
+        assert "capability: example.waits\n" in text
+        assert "scope: team-ops\n" in text
+        assert "requested_by: process build (uid 1000)\n" in text
+        assert "rule: review-waits\n" in text
+
+
+def test_the_requester_and_the_person_who_resolved_are_two_lines(replay):
+    replay((200, {**waiting("sha256:" + "a" * 64), "state": "approved", "person": "user:reviewer"}))
+    _, stdout, _ = run("approve", *arguments())
+    assert "requested_by: process build (uid 1000)\n" in stdout
+    assert "person: user:reviewer\n" in stdout
+    assert "arguments_digest: sha256:" in stdout
+
+
+def test_members_an_older_daemon_does_not_send_are_unknown_not_invented(replay):
+    document = approval_record(state="pending")
+    for name in ("principal", "arguments_digest", "rule_id"):
+        document.pop(name, None)
+    replay((200, document))
+    _, stdout, _ = run("show", *arguments())
+    assert "requested_by: unknown\n" in stdout
+    assert "arguments_digest: unknown\n" in stdout
+    assert "rule: unknown\n" in stdout
+
+
+def test_a_null_digest_says_none_was_declared(replay):
+    replay((200, waiting(None)))
+    _, stdout, _ = run("show", *arguments())
+    assert "arguments_digest: none declared\n" in stdout
+
+
+def test_what_the_daemon_names_is_escaped(replay):
+    replay((200, waiting("sha256:" + "a" * 64, requester="x\x1b[2Jy")))
+    _, stdout, _ = run("show", *arguments())
+    assert "\x1b" not in stdout
+    assert "x\\x1b[2Jy" in stdout
+
+
+def test_rule_and_digest_are_escaped(replay):
+    replay((200, {**waiting("sha256:a\x1b[2J"), "rule_id": "r\x1b[2Jx"}))
+    _, stdout, _ = run("show", *arguments())
+    assert "\x1b" not in stdout
+    assert "rule: r\\x1b[2Jx\n" in stdout
+    assert "arguments_digest: sha256:a\\x1b[2J\n" in stdout
+
+
+@pytest.mark.parametrize(
+    "principal",
+    [None, {"name": "build"}, {"kind": "process", "uid": "1000", "name": "b"}, "build", ["x"], 7],
+)
+def test_a_principal_off_its_schema_reads_unknown(replay, principal):
+    replay((200, {**waiting("sha256:" + "a" * 64), "principal": principal}))
+    _, stdout, _ = run("show", *arguments())
+    assert "requested_by: unknown\n" in stdout
+    assert "None" not in stdout
+    assert "{" not in stdout
+
+
+def test_other_members_off_their_schema_read_unknown_not_a_repr(replay):
+    replay((200, {**waiting(7), "rule_id": None}))
+    _, stdout, _ = run("show", *arguments())
+    assert "rule: unknown\n" in stdout
+    assert "arguments_digest: unknown\n" in stdout
+    assert "None" not in stdout
+
+
 # -- show ----------------------------------------------------------------
 
 

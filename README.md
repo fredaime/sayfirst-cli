@@ -166,7 +166,8 @@ a path and refuse `--scope`, because the file says which scope it holds
 ([`docs/EVIDENCE-SURFACE.md`](docs/EVIDENCE-SURFACE.md)).
 
 **And a person ends a wait.** `sayfirst approvals show` reads where a suspended
-request stands: its state, when it was asked, when it ends, and once a person has
+request stands: what it waits on (the capability, the scope, who asked, the rule
+and the digest of the arguments), its state, when it was asked, when it ends, and once a person has
 acted, when and why. `approve` and `reject` end it exactly once, with an optional
 `--reason` — one person's act, nothing that counts signatures (article 12).
 
