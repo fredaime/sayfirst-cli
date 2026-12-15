@@ -4,125 +4,160 @@
 Every release of this client carries a section here, named for the version the project file
 declares; a release with no section fails the gate.
 
-## Unreleased
+## 0.4.0
 
-- Exit codes of the evidence checks. A bundle whose chain is broken, that misses a
-  sequence without declaring it, whose manifest does not recompute, or whose
-  rederivation differs now exits `6` from `evidence audit`, `export` and
-  `exports`, where it exited `7` whenever the rederivation or the manifest could
-  not conclude; the finding outranks the inability. A gap the plane declared as a
-  loss of records (reason `dropped`, `torn` or `unflushed`, or a reason this client
-  does not know) is also `6` on `audit` (by scope or `--file`), `export` and
-  `exports`, where `audit --scope` answered `0`, provided the gap lies in the range
-  checked (`--from` to `--to`); a gap declared `purged`, or outside that range, is
-  shown and changes no code. `evidence exports DIR`
-  now exits `7`, not `0`, for a file that is not a bundle or cannot be read and for
-  a directory that holds no bundle. Scripts that treated `0` or `7` as « nothing
-  wrong » for these cases must be revisited.
-- `instrument verify` starts its harness, and the interpreter it is handed to,
-  with nothing of the working directory or of the script's directory on their
-  import path before the program starts: no `-m` start, no placeholder entry
-  that a directory of the same name could answer, and no import the launcher
-  leaves until the program's directory is at the head of the path. A module left
-  in either directory (a `tomllib.py` or a `pkgutil.py`, say) is no longer
-  imported by the verifier; the program still gets the path the interpreter
-  would have given it.
-- `sayfirst evidence export` creates the bundle with mode `0600`, whatever the
-  umask, instead of `0644`; the file never exists with wider rights. Refusing
-  to write over an existing file is unchanged.
-- No option is abbreviated any more: `--cap` for `--capability` is a usage
-  error (`2`) on every command. `sayfirst ask --help` exits `64` instead of
-  `0`, so a help request is never read as an `allow`.
-- `approvals show`, `approve` and `reject` now say what a wait is about:
+Contract generation 2, with the fixes and the documentation that ship beside
+it. Upgrade the daemon first: this client speaks generation 2 only and needs a
+daemon of 0.4.0, which serves generations 2 and 1; a daemon of 0.3.3 answers it
+« could not ask » (exit 4). Several exit codes change, each named below; a
+script that branches on them should be read against this list.
+
+- **The contract and the boundary move to 0.4.0, which publish contract
+  generation 2. This client speaks generation 2 only** and does not fall back
+  to generation 1. A daemon of 0.3.3 answers a request of generation 2 with
+  `generation_unsupported` in generation 1. This client reports it as « could
+  not ask » (`generation_unsupported`, exit 4), names the problem the answer
+  carried, and adds a hint line naming the two causes it cannot tell apart — a
+  daemon of an earlier release, or a refusal given before the daemon read which
+  generation the request speaks, such as a body past the bound it reads — with
+  what to do about the first, and claims neither. `ask`, `explain`, the other
+  reads, `instrument run` and `instrument verify` end the same way, with that
+  hint; under `instrument run` that is one message and exit 4, with no
+  traceback.
+- **A generation is an integer.** An answer whose `contract_generation` is
+  absent, a string, a float or a boolean is « could not ask »
+  (`generation_unsupported`, exit 4), whatever it says: an `allow` stamped
+  `"2"`, `2.0` or `true` is not an allow.
+- **Admission refusals keep their own code.** A daemon refuses a peer it does
+  not admit before it reads which generation the request speaks, so the
+  refusal comes in the oldest generation it serves. This client reports those
+  refusals (`peer_not_admitted`, `peer_uid_unmapped`,
+  `peer_credential_unavailable`, `principal_groups_unavailable`) by their own
+  code and message under any generation it knows, with the exit a daemon of
+  0.3.3 gave them. Any other answer in another generation than the one asked in
+  is « could not ask » with `generation_unsupported`, as above.
+- **A request a daemon refuses before it reads its generation now exits 4.**
+  Such a refusal is answered in generation 1, which this client does not read,
+  so it exits 4 (`generation_unsupported`, naming the code the answer carried)
+  where 0.3.3 exited 3 (`request_malformed`): a reference that makes the
+  request line longer than the daemon reads (the daemon answers 414) to
+  `explain --decision`, `trace --decision` and `approvals show|approve|reject
+  --approval`, and an `ask` whose body is past the 65 536 bytes the daemon
+  reads, such as a `--correlation` of 70 000 characters.
+- **Generation 2 refuses control and formatting characters in what a caller
+  sends.** Control characters, line and paragraph separators, directional
+  formatting characters (U+206A to U+206F included) and lone surrogates are
+  refused in `--correlation` (which is visible ASCII only), in `--reason` and in
+  a declared delegation; such a request is refused by name
+  (`request_malformed`, exit 3, where 0.3.3 exited 0) and nothing is recorded.
+  The daemon of 0.4.0 still accepts them from a client that declares
+  generation 1, and records written before keep them, so they can still reach
+  this client's output from a daemon's records or from a bundle someone hands
+  you — which the escaping below is for.
+- **A delegation no declaration holds is refused before it is sent.**
+  `SUDO_USER` or `DOAS_USER` carrying a character generation 2 refuses is sent
+  as a declared delegation that the daemon refuses: `ask` exits 3
+  (`request_malformed`) where 0.3.3 exited 0. One that no declaration holds at
+  all — not UTF-8, or longer than 256 bytes — is refused by `ask` before it is
+  sent, as `delegation_invalid` (the code a daemon gives it) with exit 3, where
+  0.3.3 ended in a traceback and exit 1, this client's code for « deny ».
+- **A bundle exported under generation 1** (`contract_version` `"1"`) still
+  verifies offline.
+- **Text output no longer writes raw control or bidirectional characters.**
+  Every value the control plane or a file supplies (a `correlation`, a
+  `reason`, a bundle member, a file name, a problem's message) goes through one
+  function, `render.escape`, before it is written in prose, on standard output
+  and standard error alike: C0 (tab, carriage return and newline included),
+  DEL, C1, U+2028, U+2029, U+061C, U+200E-U+200F, U+202A-U+202E,
+  U+2066-U+2069, the invisible U+200B, U+2060, U+FEFF and U+FFF9-U+FFFB, the
+  tag block U+E0000-U+E007F and isolated surrogates are written as `\n`, `\r`,
+  `\t`, `\xNN`, `\uNNNN` or `\UNNNNNNNN`, and a backslash is doubled; U+200C
+  and U+200D are left alone. Member names the daemon invents are escaped like
+  values. Pack diagnostics escape the same characters but leave backslashes as
+  they are, so the rule they quote reads as the control plane states it.
+  `--json` output is unchanged: it carries each value exactly, and the JSON
+  encoder escapes it.
+- **A refusal raised into a governed program is shown inert.** The traceback
+  of a refusal the boundary raises into a program under `instrument run`, and
+  that nobody handles, is written with every message, note and file name
+  escaped, wherever it escapes: the main thread, another thread, or a child
+  run with `--follow-children`. One hook, installed around `sys.excepthook`,
+  `threading.excepthook` and `sys.unraisablehook` by the launcher and, after
+  any `sitecustomize` the site already had, by the child's, writes the
+  interpreter's own traceback (chain, notes). It does so for an exception that
+  is, wraps (cause or context) or groups a refusal alike (`finally`, `raise
+  ... from`, a task group); an exception with no refusal anywhere in it goes to
+  the previous hook unchanged, and a hook the program installs itself still
+  wins. The escaping changes no exit code. Not covered: a program that prints
+  the traceback itself (`traceback.print_exc()`, as `multiprocessing` does in a
+  worker). The governed program's own output and `sys.exit` message are
+  relayed as written.
+- **`approvals show`, `approve` and `reject` say what a wait is about:**
   `capability`, `scope`, `requested_by` (the principal who asked, not the
   person who resolved it, which stays `person`), `rule` and `arguments_digest`,
-  before `state`. A member an older daemon does not send reads `unknown`; a
-  `null` digest reads `none declared`. Every value goes through `render.escape`;
-  `--json` is unchanged.
-- Text output no longer writes raw control or bidirectional characters. Every
-  value the control plane or a file supplies (a `correlation`, a `reason`, a
-  bundle member, a file name) goes through one function, `render.escape`,
-  before it is written in prose, on standard output and standard error alike:
-  C0 (tab, carriage return and newline included), DEL, C1, U+2028, U+2029,
-  U+061C, U+200E-U+200F, U+202A-U+202E, U+2066-U+2069, the invisible U+200B,
-  U+2060, U+FEFF and U+FFF9-U+FFFB, the tag block U+E0000-U+E007F and isolated
-  surrogates are written as `\n`, `\r`, `\t`, `\xNN`, `\uNNNN` or
-  `\UNNNNNNNN`, and a backslash is doubled; U+200C and U+200D are left alone.
-  Member names the daemon invents are escaped like values, and so is the
-  traceback of a refusal the boundary raises into a governed program, wherever
-  it escapes: the main thread, another thread, or a child run with
-  `--follow-children`. One hook, installed around `sys.excepthook`,
-  `threading.excepthook` and `sys.unraisablehook` by the launcher and, after any
-  `sitecustomize` the site already had, by the child's, writes the
-  interpreter's own traceback (chain, notes) with every message, note and file
-  name escaped as one value. It does so for an exception that is, wraps (cause
-  or context) or groups a refusal alike (`finally`, `raise ... from`, a task
-  group); an exception with no refusal anywhere in it goes to the previous
-  hook unchanged, and a hook the program installs itself still wins. Exit
-  codes are unchanged. Not covered: a program that prints the traceback itself
-  (`traceback.print_exc()`, as `multiprocessing` does in a worker). Pack diagnostics escape the same characters but leave
-  backslashes as they are, so the rule they quote reads as the control plane
-  states it. The governed program's own output and `sys.exit` message are
-  relayed as written. `--json` output is unchanged.
+  before `state`. A member the daemon leaves out, or sends in a shape this
+  client does not read, reads `unknown`; a `null` digest reads `none
+  declared`. Every value is escaped; `--json` carries the record as the daemon
+  sent it. Two waits of one capability now read differently, by who asked and
+  by the digest of the arguments; this release still lists no waits in
+  progress and `approve` asks for no confirmation, so the digest is the one
+  thing that tells two such waits apart.
+- **Exit codes of the evidence checks.** A bundle whose chain is broken, that
+  misses a sequence without declaring it, whose manifest does not recompute,
+  or whose rederivation differs now exits `6` from `evidence audit`, `export`
+  and `exports`, where it exited `7` whenever the rederivation or the manifest
+  could not conclude; the finding outranks the inability. A gap the plane
+  declared as a loss of records (reason `dropped`, `torn` or `unflushed`, or a
+  reason this client does not know) is also `6` on `audit` (by scope or
+  `--file`), `export` and `exports`, where `audit --scope` answered `0`,
+  provided the gap lies in the range checked (`--from` to `--to`); a gap
+  declared `purged`, or outside that range, is shown and changes no code.
+  `evidence exports DIR` now exits `7`, not `0`, for a file that is not a
+  bundle or cannot be read and for a directory that holds no bundle. Scripts
+  that treated `0` or `7` as « nothing wrong » for these cases must be
+  revisited.
+- **`sayfirst evidence export` creates the bundle readable by its owner
+  only**, with mode `0600` instead of `0644`, whatever the umask (a umask that
+  also removes the owner's own bits narrows it further); the file never exists
+  with wider rights. Refusing to write over an existing file is unchanged.
+- **No option is abbreviated any more:** `--cap` for `--capability` is a usage
+  error (`2`) on every command. **`sayfirst ask --help` exits `64`** instead of
+  `0`, so a help request is never read as an `allow`.
+- **`instrument verify` starts its harness, and the interpreter it is handed
+  to, with nothing of the working directory or of the script's directory on
+  their import path** before the program starts: no `-m` start, no placeholder
+  entry that a directory of the same name could answer, and no import the
+  launcher leaves until the program's directory is at the head of the path. A
+  module left in either directory (a `tomllib.py` or a `pkgutil.py`, say) is
+  no longer imported by the verifier; the program still gets the path the
+  interpreter would have given it. The program now runs in an interpreter
+  started with `-P`: it reads `sys.flags.safe_path` as true, and a child it
+  starts with `multiprocessing` inherits that flag.
+- **The documentation says what this version does not establish.** In every
+  deployment this version provides, a governed program can approve its own
+  suspensions, and in per-user mode it can also edit its policy: an approval
+  is not a person in the loop against a hostile program. `instrument verify`
+  holds for a cooperative program only — a hostile one can forge its verdict —
+  and is called a check rather than a proof, in its help as in the pages.
+  `confirmed`, from an offline check of a bundle (`evidence audit --file`,
+  `exports`), means the bundle is consistent with itself: no key and no
+  signature are involved, so it is neither authentic nor complete, a
+  fabricated bundle can be `confirmed` with `coverage: complete`, and entries
+  removed from the end of a chain are not noticed. Output and exit codes are
+  unchanged by this.
+- **The workflows pin every action by commit**, with the release it names in
+  a comment, and a guard in the test suite refuses an action pinned by a tag
+  or a branch, a Docker action, a `docker://` reference, an image not pinned
+  by digest, and a workflow spelling it cannot read. It reads the workflows
+  with PyYAML (`pyyaml==6.0.3`), a dependency of the tests and the gate only,
+  never of the distribution. Dependabot proposes updates to the pinned actions
+  weekly; nothing is merged without review.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,
   to the control plane's repository and to its page on the index. The pointer
   guard holds each of those links to the one address decided for it. Both
   READMEs open with the same summary and the same links.
-
-## 0.4.0
-
-- The contract and the boundary move to 0.4.0, which publish contract
-  generation 2. This client speaks generation 2 only and does not fall back to
-  generation 1. Upgrade the daemon first: a daemon of 0.3.3 answers a request
-  of generation 2 with `generation_unsupported` in generation 1. This client
-  reports it as « could not ask » (`generation_unsupported`, exit 4), names
-  the problem the answer carried, and adds the hint line described below,
-  which names the two causes it cannot tell apart, an earlier daemon among
-  them, with what to do about it. `ask`, `explain`, the other reads,
-  `instrument run` and `instrument verify` end the same way, with that hint;
-  under `instrument run` that is one message and exit 4, with no traceback.
-- An answer whose `contract_generation` is absent, a string, a float or a
-  boolean is « could not ask » (`generation_unsupported`, exit 4), whatever
-  it says: an `allow` stamped `"2"`, `2.0` or `true` is not an allow.
-- `SUDO_USER` or `DOAS_USER` carrying a control character or another
-  character generation 2 refuses is sent as a declared delegation that the
-  daemon refuses: `ask` exits 3 (`request_malformed`) where 0.3.3 exited 0.
-  One that no declaration holds at all — not UTF-8, or longer than 256
-  bytes — is refused by `ask` before it is sent, as `delegation_invalid`
-  (the code a daemon gives it) with exit 3, where 0.3.3 ended in a traceback
-  and exit 1, this client's code for « deny ».
-- A request a daemon refuses before it reads which generation it speaks is
-  answered in generation 1, which this client does not read, so it exits 4
-  (`generation_unsupported`, naming the code the answer carried) where 0.3.3
-  exited 3 (`request_malformed`): a reference that makes the request line
-  longer than the daemon reads (the daemon answers 414) to `explain
-  --decision`, `trace --decision` and `approvals show|approve|reject
-  --approval`, and an `ask` whose body is past the 65 536 bytes the daemon
-  reads, such as a `--correlation` of 70 000 characters.
-- Generation 2 refuses control characters, line and paragraph separators,
-  directional formatting characters (U+206A to U+206F included) and lone
-  surrogates in `--correlation` (which is visible ASCII only), in `--reason`
-  and in a declared delegation; such a request is refused by name
-  (`request_malformed`) and nothing is recorded. The daemon of 0.4.0 still
-  accepts them from a client that declares generation 1, and records written
-  before keep them, so they can still reach this client's output from a
-  daemon's records or from a bundle someone hands you.
-- A daemon refuses a peer it does not admit before it reads which generation
-  the request speaks, so the refusal comes in the oldest generation it
-  serves. This client reports those admission refusals (`peer_not_admitted`,
-  `peer_uid_unmapped`, `peer_credential_unavailable`,
-  `principal_groups_unavailable`) by their own code and message under any
-  generation it knows, with the exit a daemon of 0.3.3 gave them; any other
-  answer in another generation than the one asked in is still « could not
-  ask » with `generation_unsupported`, and the message names the problem the
-  answer carried. The line that follows names both causes this client cannot
-  tell apart — a daemon of an earlier release, or a refusal given before the
-  daemon read which generation the request speaks, such as a body past the
-  bound it reads — and claims neither.
-- A bundle exported under generation 1 (`contract_version` `"1"`) still
-  verifies offline.
 
 ## 0.3.3
 
