@@ -230,7 +230,7 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
             manifest.read_pack(directory)
         except manifest.PackInvalid as invalid:
             # The designation as it was TYPED, for the reason `commands.py` gives.
-            stderr.write(f"{named}: {invalid}\n")
+            stderr.write(f"{render.escape(named)}: {render.escape(invalid, backslash=False)}\n")
             return exit_codes.EXIT_MISUSE
         directories.append(str(directory))
     try:
@@ -248,7 +248,7 @@ def run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         # Built and thrown away: the harness builds its own from the same
         # members, and a profile that cannot say what it must verify is a
         # mistake worth reporting before a second interpreter is started.
-        stderr.write(f"{invalid}\n")
+        stderr.write(f"{render.escape(invalid, backslash=False)}\n")
         return exit_codes.EXIT_MISUSE
     with tempfile.TemporaryDirectory(prefix="sayfirst-verify-") as directory:
         report = Path(directory) / REPORT_FILE
@@ -545,12 +545,12 @@ def _rendered(
         )
     else:
         for line in lines:
-            out.write(f"{line}\n")
+            out.write(f"{render.escape(line)}\n")
         inspected = document.get("inspected")
         named = " ".join(str(name) for name in inspected) if isinstance(inspected, list) else ""
-        out.write(f"inspected: {named or render.NOT_STATED}\n")
+        out.write(f"inspected: {render.escape(named) or render.NOT_STATED}\n")
         ending = document.get("target_exit")
-        out.write(f"target exit: {'none' if ending is None else ending}\n")
+        out.write(f"target exit: {'none' if ending is None else render.escape(ending)}\n")
     return _exit_for(verdicts, unjudged)
 
 
@@ -609,7 +609,7 @@ def _answer(
             out,
         )
     else:
-        err.write(f"{message}\n")
+        err.write(f"{render.escape(message)}\n")
     return exit_code
 
 

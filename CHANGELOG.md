@@ -33,6 +33,31 @@ declares; a release with no section fails the gate.
 - No option is abbreviated any more: `--cap` for `--capability` is a usage
   error (`2`) on every command. `sayfirst ask --help` exits `64` instead of
   `0`, so a help request is never read as an `allow`.
+- Text output no longer writes raw control or bidirectional characters. Every
+  value the control plane or a file supplies (a `correlation`, a `reason`, a
+  bundle member, a file name) goes through one function, `render.escape`,
+  before it is written in prose, on standard output and standard error alike:
+  C0 (tab, carriage return and newline included), DEL, C1, U+2028, U+2029,
+  U+061C, U+200E-U+200F, U+202A-U+202E, U+2066-U+2069, the invisible U+200B,
+  U+2060, U+FEFF and U+FFF9-U+FFFB, the tag block U+E0000-U+E007F and isolated
+  surrogates are written as `\n`, `\r`, `\t`, `\xNN`, `\uNNNN` or
+  `\UNNNNNNNN`, and a backslash is doubled; U+200C and U+200D are left alone.
+  Member names the daemon invents are escaped like values, and so is the
+  traceback of a refusal the boundary raises into a governed program, wherever
+  it escapes: the main thread, another thread, or a child run with
+  `--follow-children`. One hook, installed around `sys.excepthook`,
+  `threading.excepthook` and `sys.unraisablehook` by the launcher and, after any
+  `sitecustomize` the site already had, by the child's, writes the
+  interpreter's own traceback (chain, notes) with every message, note and file
+  name escaped as one value. It does so for an exception that is, wraps (cause
+  or context) or groups a refusal alike (`finally`, `raise ... from`, a task
+  group); an exception with no refusal anywhere in it goes to the previous
+  hook unchanged, and a hook the program installs itself still wins. Exit
+  codes are unchanged. Not covered: a program that prints the traceback itself
+  (`traceback.print_exc()`, as `multiprocessing` does in a worker). Pack diagnostics escape the same characters but leave
+  backslashes as they are, so the rule they quote reads as the control plane
+  states it. The governed program's own output and `sys.exit` message are
+  relayed as written. `--json` output is unchanged.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,

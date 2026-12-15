@@ -16,12 +16,60 @@ a blank the reader completes with a guess.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from typing import TextIO
 
 #: What is written where the control plane said nothing. It is a sentence and
 #: not an empty string, because a blank field reads as a value (article 2).
 NOT_STATED = "not stated"
+
+
+#: Every character a terminal acts on or a reader (or a model reading the
+#: output) can be misled by: C0 (with TAB, CR and LF), DEL, C1, the line and
+#: paragraph separators, the Arabic letter mark, the directional marks,
+#: embeddings, overrides and isolates, the invisible U+200B, U+2060, U+FEFF and
+#: U+FFF9-U+FFFB, the tag block U+E0000-U+E007F (invisible, able to hide an
+#: instruction), and the surrogates no UTF-8 stream can carry. U+200C and
+#: U+200D are NOT in the set: some scripts and emoji sequences need them.
+_UNSAFE_CHARACTERS = (
+    "\x00-\x1f\x7f-\x9f\u2028\u2029\u061c\u200b\u200e\u200f\u202a-\u202e\u2060"
+    "\u2066-\u2069\ufeff\ufff9-\ufffb\U000e0000-\U000e007f\ud800-\udfff"
+)
+_UNSAFE = re.compile(f"[\\\\{_UNSAFE_CHARACTERS}]")
+_UNSAFE_KEEPING_BACKSLASH = re.compile(f"[{_UNSAFE_CHARACTERS}]")
+_SHORT = {"\\": "\\\\", "\t": "\\t", "\r": "\\r", "\n": "\\n"}
+
+
+def _escaped(found: re.Match[str]) -> str:
+    character = found.group()
+    if character in _SHORT:
+        return _SHORT[character]
+    code = ord(character)
+    if code < 0x100:
+        return f"\\x{code:02x}"
+    return f"\\u{code:04x}" if code < 0x10000 else f"\\U{code:08x}"
+
+
+def escape(value: object, *, backslash: bool = True) -> str:
+    """A value as text a terminal shows and cannot obey: the one rule for prose.
+
+    Every value a daemon or a file supplies is written in prose through this
+    function and no other (`--json` is not prose: `json.dumps` escapes by
+    itself). A character in the unsafe set is written as a visible escape: `\\n`
+    `\\r` `\\t` for the three whitespace controls, `\\xNN` for the rest below
+    U+0100, `\\uNNNN` up to U+FFFF and `\\UNNNNNNNN` above; the backslash itself
+    is doubled, so a literal `\\x1b` in a value cannot be mistaken for an escaped
+    ESC. Everything else is left as it is.
+
+    `backslash=False` leaves the backslash alone. It is for a sentence this
+    client composed around a value, where the client's own words (a pattern it
+    quotes) are shown plainly; the pack diagnostics use it. The output of the
+    governed program itself is not a value of the control plane or of a file and
+    is relayed as it was written.
+    """
+    pattern = _UNSAFE if backslash else _UNSAFE_KEEPING_BACKSLASH
+    return pattern.sub(_escaped, str(value))
 
 
 def verification_document(
@@ -64,7 +112,7 @@ def write_json(document: Mapping[str, object], stream: TextIO) -> None:
 
 def _stated(value: object) -> str:
     """A member as a person reads it, with absence said rather than shown."""
-    return NOT_STATED if value is None else str(value)
+    return NOT_STATED if value is None else escape(value)
 
 
 def write_decision(document: Mapping[str, object], stream: TextIO) -> None:
@@ -75,13 +123,17 @@ def write_decision(document: Mapping[str, object], stream: TextIO) -> None:
     vocabulary for the same three outcomes is a second control plane, without
     the evidence (articles 1 and 4).
     """
-    stream.write(f"outcome: {document['outcome']}\n")
+    stream.write(f"outcome: {escape(document['outcome'])}\n")
     stream.write(f"reason: {_stated(document.get('reason'))}\n")
-    stream.write(f"capability: {document['capability']} in scope {document['scope']}\n")
-    stream.write(f"decision: {document['decision_ref']} at {document['decided_at']}\n")
+    stream.write(
+        f"capability: {escape(document['capability'])} in scope {escape(document['scope'])}\n"
+    )
+    stream.write(
+        f"decision: {escape(document['decision_ref'])} at {escape(document['decided_at'])}\n"
+    )
     stream.write(f"policy version: {_stated(document.get('policy_version'))}\n")
     if document.get("approval_ref") is not None:
-        stream.write(f"approval: {document['approval_ref']}\n")
+        stream.write(f"approval: {escape(document['approval_ref'])}\n")
 
 
 def write_verification(document: Mapping[str, object], stream: TextIO) -> None:
@@ -114,17 +166,18 @@ def write_record(document: Mapping[str, object], stream: TextIO) -> None:
     )
     for key in (*order, *sorted(document.keys() - set(order))):
         if key in document:
-            stream.write(f"{key}: {_stated(document[key])}\n")
+            stream.write(f"{escape(key)}: {_stated(document[key])}\n")
 
 
 def write_chain_position(position: Mapping[str, object], stream: TextIO) -> None:
     """The position and grade the plane supplied, or the bound actually read."""
     if position.get("found") is False:
-        stream.write(f"chain: not found within {position['pages']} page(s)\n")
+        stream.write(f"chain: not found within {escape(position['pages'])} page(s)\n")
     else:
         stream.write(
-            f"chain: sequence {position['sequence']}, entry_hash {position['entry_hash']}, "
-            f"grade {position['grade']}\n"
+            f"chain: sequence {escape(position['sequence'])}, "
+            f"entry_hash {escape(position['entry_hash'])}, "
+            f"grade {escape(position['grade'])}\n"
         )
 
 
@@ -137,6 +190,6 @@ def write_problem(document: Mapping[str, object], stream: TextIO, *, could_not_a
     alone does not tell a reader whether an answer exists somewhere.
     """
     kind = "could not ask" if could_not_ask else "refused"
-    stream.write(f"{kind}: {document['code']}: {document['message']}\n")
+    stream.write(f"{kind}: {escape(document['code'])}: {escape(document['message'])}\n")
     retryable = document.get("retryable")
     stream.write(f"retryable: {NOT_STATED if retryable is None else str(retryable).lower()}\n")

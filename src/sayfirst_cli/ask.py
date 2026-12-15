@@ -118,7 +118,7 @@ def main(
             scope=arguments.scope,
         )
     except ProfileMisuse as misuse:
-        stderr.write(f"{misuse}\n")
+        stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
 
     # Declared by a privilege tool, never proven by it: article 6 keeps a

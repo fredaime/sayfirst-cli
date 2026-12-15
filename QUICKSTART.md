@@ -447,6 +447,26 @@ chain: sequence 23, entry_hash ee313608e9c4f09b747c7ec9ac5d817e0945bbeb7b9f267f7
 Every read is itself recorded: `history`, `explain`, `trace` and `export` each
 append an entry to the chain, so one extra command of yours adds one entry.
 
+Prose output shows every value the control plane or a file supplied with the
+characters a terminal would obey written out instead: control characters
+(including tab, carriage return and newline inside a value), DEL, the C1
+range, the line and paragraph separators, the bidirectional controls, the
+invisible U+200B, U+2060, U+FEFF and U+FFF9-U+FFFB and the tag block
+U+E0000-U+E007F appear as `\n`, `\r`, `\t`, `\xNN`, `\uNNNN` or `\UNNNNNNNN`,
+and a backslash is doubled so that `\\x1b` always means a literal backslash
+followed by `x1b`. Accents, emoji, spaces and the joiners U+200C and U+200D are
+left alone. Member names are escaped like values. Pack diagnostics leave
+backslashes as they are, so a quoted pattern reads as published. What the
+governed program itself writes (its output, its `sys.exit` message, what a
+hook it installed prints) is relayed as written. A refusal the boundary raises
+into the program and nobody handles is printed with its traceback escaped, in
+the main thread, in another thread and in a followed child alike, whether it
+escapes bare, wrapped in another exception, in an exception group, or from an
+exit handler or a finalizer. A traceback the program prints itself
+(`traceback.print_exc()`, as `multiprocessing` does in a worker) is not reached
+and is written as the program wrote it. `--json` is not prose and is not changed: it
+carries the value exactly, and the standard JSON encoder escapes it.
+
 A bundle exported while the daemon's current epoch is open is checked as far as
 it can be and says so — the chain is intact and the manifest recomputes, but
 coverage is `unknown`, and the command exits `7`, « could not check », not

@@ -836,13 +836,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         # There is no configuration, so there is no path to say this on. The
         # caller reads the absence of the file as « the harness wrote nothing at
         # all », which is exactly what happened.
-        sys.stderr.write(f"{misuse}\n")
+        sys.stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     try:
         packs = [manifest.read_pack(path) for path in configured.packs]
     except manifest.PackInvalid as misuse:
         _write_outcome(configured.outcome, INVOCATION_REFUSED, str(misuse))
-        sys.stderr.write(f"{misuse}\n")
+        sys.stderr.write(f"{render.escape(misuse, backslash=False)}\n")
         return exit_codes.EXIT_MISUSE
     try:
         connection = connect(configured.profile, timeout=reads.READ_TIMEOUT)
@@ -856,7 +856,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             problem=failure.problem,
         )
         sys.stderr.write(
-            f"the chain could not be read, so nothing was verified: {failure.problem.message}\n"
+            f"the chain could not be read, so nothing was verified: "
+            f"{render.escape(failure.problem.message)}\n"
         )
         return exit_codes.EXIT_COULD_NOT_ASK
     try:
@@ -897,7 +898,7 @@ def _prove(
         # A declaration this reader cannot read is the invocation's mistake and
         # not the program's: nothing has run and no question was ever put.
         say(INVOCATION_REFUSED, str(misuse))
-        sys.stderr.write(f"{misuse}\n")
+        sys.stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     # One token for this run, generated here and handed to the boundary through
     # the launcher, so a record the plane stamped with it is one this run
@@ -915,7 +916,9 @@ def _prove(
         head = _head_of_the_chain(chain)
     if isinstance(head, Problem):
         say(CHAIN_UNREADABLE_BEFORE, head.message, problem=head)
-        sys.stderr.write(f"the chain could not be read, so nothing was verified: {head.message}\n")
+        sys.stderr.write(
+            f"the chain could not be read, so nothing was verified: {render.escape(head.message)}\n"
+        )
         return exit_codes.EXIT_COULD_NOT_ASK
     chain.floor = head - 1
     # A fork copies everything this run concludes from, into a memory the
@@ -942,7 +945,7 @@ def _prove(
         # would say `not-exercised` about a path no program was there to walk.
         refused_the_invocation = True
         say(INVOCATION_REFUSED, str(misuse))
-        sys.stderr.write(f"{misuse}\n")
+        sys.stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     except engine.EngineMisuse as misuse:
         # A point naming an attribute a module does not have, discovered inside
@@ -953,7 +956,7 @@ def _prove(
         # spawned this reads it off the outcome rather than off a number.
         refused_the_invocation = True
         say(INVOCATION_REFUSED, str(misuse))
-        sys.stderr.write(f"{misuse}\n")
+        sys.stderr.write(f"{render.escape(misuse)}\n")
         return exit_codes.EXIT_MISUSE
     except ChainUnreadable:
         # The hook aborted an effect it could not verify. It is answered after
@@ -1015,7 +1018,7 @@ def _say_how_the_run_ended(
         )
         sys.stderr.write(
             f"the chain could not be read while the program ran, so nothing was verified: "
-            f"{watch.unreadable.message}\n"
+            f"{render.escape(watch.unreadable.message)}\n"
         )
         return exit_codes.EXIT_COULD_NOT_ASK
     if not watch.ever_started:
@@ -1030,7 +1033,7 @@ def _say_how_the_run_ended(
         else:
             why = f"{named} ended on {_ended_on(raised)}"
         say(GATE_NEVER_OPENED, why)
-        sys.stderr.write(f"{NEVER_STARTED}: {why}\n")
+        sys.stderr.write(f"{NEVER_STARTED}: {render.escape(why)}\n")
         return exit_codes.EXIT_COULD_NOT_CHECK
     # No detail: the only path that reads this one is a report that will not
     # parse, and the report lives in a directory the command removes before the
@@ -1550,7 +1553,7 @@ def _consulting(
         if missed is not None and (judged is None or not the_same_act(judged, event, arguments)):
             for item in missed:
                 item.not_judged(PATH_NOT_INTERPOSED)
-            sys.stderr.write(f"{NOT_JUDGED}: {event}: {PATH_NOT_INTERPOSED}\n")
+            sys.stderr.write(f"{NOT_JUDGED}: {render.escape(event)}: {PATH_NOT_INTERPOSED}\n")
         if points is None:
             return
         if whose == NOT_JUDGED:
@@ -1603,7 +1606,8 @@ def _judge(chain: Chain, item: Watched, watch: Watch) -> None:
         # folded into it: a reader has to be able to see that the chain went
         # away while this run was concluding.
         sys.stderr.write(
-            f"the chain was read and then stopped answering: {consultation.problem.message}\n"
+            f"the chain was read and then stopped answering: "
+            f"{render.escape(consultation.problem.message)}\n"
         )
     unusable = consultation.unusable
     if unusable is None and not consultation.established_absence:
@@ -1612,7 +1616,8 @@ def _judge(chain: Chain, item: Watched, watch: Watch) -> None:
         _stopped_unjudged(item, unusable)
     if consultation.foreign:
         sys.stderr.write(
-            f"a record for {item.point.capability} exists in this scope and was recorded for "
+            f"a record for {render.escape(item.point.capability)} exists in this scope "
+            f"and was recorded for "
             f"another principal, so it is not a decision that preceded this effect\n"
         )
     item.refused = True
@@ -1630,7 +1635,8 @@ def _stopped_unjudged(item: Watched, reason: str) -> None:
     """
     item.not_judged(reason)
     sys.stderr.write(
-        f"{NOT_JUDGED}: {item.point.capability} ({item.point.audit_event}): {reason}\n"
+        f"{NOT_JUDGED}: {render.escape(item.point.capability)} "
+        f"({render.escape(item.point.audit_event)}): {render.escape(reason)}\n"
     )
     raise NotJudged(
         f"this effect is not judged and was stopped: "

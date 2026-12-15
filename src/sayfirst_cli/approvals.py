@@ -35,7 +35,7 @@ def _stated(value: object) -> str:
     that helper is render's own, and a second module reaching into it is a
     second module that breaks when its name does.
     """
-    return render.NOT_STATED if value is None else str(value)
+    return render.NOT_STATED if value is None else render.escape(value)
 
 
 def _write_approval(document: Mapping[str, object], stream: TextIO) -> None:
@@ -45,16 +45,16 @@ def _write_approval(document: Mapping[str, object], stream: TextIO) -> None:
     (article 12 names the person; a wait nobody acted on has none), so its
     absence is not « not stated » but no line at all.
     """
-    stream.write(f"approval: {document['approval_ref']}\n")
-    stream.write(f"decision: {document['decision_ref']}\n")
-    stream.write(f"state: {document['state']}\n")
-    stream.write(f"requested_at: {document['requested_at']}\n")
-    stream.write(f"deadline: {document['deadline']}\n")
+    stream.write(f"approval: {render.escape(document['approval_ref'])}\n")
+    stream.write(f"decision: {render.escape(document['decision_ref'])}\n")
+    stream.write(f"state: {render.escape(document['state'])}\n")
+    stream.write(f"requested_at: {render.escape(document['requested_at'])}\n")
+    stream.write(f"deadline: {render.escape(document['deadline'])}\n")
     stream.write(f"resolved_at: {_stated(document.get('resolved_at'))}\n")
     stream.write(f"reason: {_stated(document.get('resolution_reason'))}\n")
     person = document.get("person")
     if isinstance(person, str):
-        stream.write(f"person: {person}\n")
+        stream.write(f"person: {render.escape(person)}\n")
 
 
 def _connection_parser(prog: str) -> argparse.ArgumentParser:
