@@ -24,7 +24,7 @@ from typing import Final, TextIO
 from sayfirst_contract.client import Answered, Refused
 from sayfirst_contract.decisions import DecisionAsk, Outcome
 from sayfirst_contract.generation import CONTRACT_GENERATION
-from sayfirst_contract.problems import REFUSED
+from sayfirst_contract.problems import REFUSED, Problem, ProblemCode, problem_retryable
 from sayfirst_contract.transport.socket_client import (
     PER_USER,
     SYSTEM,
@@ -34,6 +34,7 @@ from sayfirst_contract.transport.socket_client import (
     connect,
     declared_delegation,
 )
+from sayfirst_contract.whoami import DelegationOutOfBounds
 
 from . import exit_codes, reads, render
 
@@ -100,7 +101,28 @@ def main(
 
     # Declared by a privilege tool, never proven by it: article 6 keeps a
     # delegation visible instead of collapsing it into the human's identity.
-    declared = declared_delegation()
+    try:
+        declared = declared_delegation()
+    except DelegationOutOfBounds as outside:
+        # A name a privilege tool put in the environment that no declaration
+        # holds — not UTF-8, or past its bound in bytes. A daemon refuses the
+        # same declaration as `delegation_invalid`; this client refuses it
+        # before sending it, by that name and with that exit, and never as a
+        # traceback, whose status 1 is this client's « deny ».
+        problem = Problem(
+            ProblemCode.DELEGATION_INVALID,
+            str(outside),
+            problem_retryable(ProblemCode.DELEGATION_INVALID),
+            CONTRACT_GENERATION,
+            member="delegation",
+        )
+        document = render.envelope(
+            CONTRACT_GENERATION,
+            render.verification_document(None, None, False),
+            problem=problem.to_document(CONTRACT_GENERATION),
+        )
+        _write(document, arguments.json, stderr)
+        return exit_codes.EXIT_REFUSED
 
     try:
         connection = connect(profile, timeout=reads.READ_TIMEOUT)

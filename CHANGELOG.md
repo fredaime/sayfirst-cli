@@ -22,20 +22,27 @@ declares; a release with no section fails the gate.
   reports it as « could not ask » (`generation_unsupported`, exit 4), names
   the problem the answer carried, and adds the hint line described below,
   which names the two causes it cannot tell apart, an earlier daemon among
-  them, with what to do about it. `ask`, `explain`, the other reads and
-  `instrument run` end the same way; under `instrument run` that is one
-  message and exit 4, with no traceback.
+  them, with what to do about it. `ask`, `explain`, the other reads,
+  `instrument run` and `instrument verify` end the same way, with that hint;
+  under `instrument run` that is one message and exit 4, with no traceback.
 - An answer whose `contract_generation` is absent, a string, a float or a
   boolean is « could not ask » (`generation_unsupported`, exit 4), whatever
   it says: an `allow` stamped `"2"`, `2.0` or `true` is not an allow.
 - `SUDO_USER` or `DOAS_USER` carrying a control character or another
   character generation 2 refuses is sent as a declared delegation that the
   daemon refuses: `ask` exits 3 (`request_malformed`) where 0.3.3 exited 0.
-- `explain --decision` with a reference too long for the request line (the
-  daemon answers 414) exits 4 (`generation_unsupported`, naming
-  `request_malformed`) where 0.3.3 exited 3: the daemon refuses the line
-  before it reads which generation it speaks, so it answers in generation 1,
-  which this client does not read.
+  One that no declaration holds at all — not UTF-8, or longer than 256
+  bytes — is refused by `ask` before it is sent, as `delegation_invalid`
+  (the code a daemon gives it) with exit 3, where 0.3.3 ended in a traceback
+  and exit 1, this client's code for « deny ».
+- A request a daemon refuses before it reads which generation it speaks is
+  answered in generation 1, which this client does not read, so it exits 4
+  (`generation_unsupported`, naming the code the answer carried) where 0.3.3
+  exited 3 (`request_malformed`): a reference that makes the request line
+  longer than the daemon reads (the daemon answers 414) to `explain
+  --decision`, `trace --decision` and `approvals show|approve|reject
+  --approval`, and an `ask` whose body is past the 65 536 bytes the daemon
+  reads, such as a `--correlation` of 70 000 characters.
 - Generation 2 refuses control characters, line and paragraph separators,
   directional formatting characters (U+206A to U+206F included) and lone
   surrogates in `--correlation` (which is visible ASCII only), in `--reason`

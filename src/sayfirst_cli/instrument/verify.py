@@ -610,6 +610,10 @@ def _answer(
         )
     else:
         err.write(f"{message}\n")
+        if code is ProblemCode.GENERATION_UNSUPPORTED:
+            # The line `ask` adds for the same answer: a daemon of an earlier
+            # release is one of its two causes, and what to do about it.
+            err.write(render.GENERATION_HINT)
     return exit_code
 
 

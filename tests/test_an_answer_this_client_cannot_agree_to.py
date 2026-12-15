@@ -12,6 +12,11 @@ it is one message, with no traceback.
 from __future__ import annotations
 
 import io
+import json
+import socket
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 import pytest
@@ -150,8 +155,60 @@ def test_a_privilege_tool_naming_a_control_character_is_refused_by_name(
     assert stub.decision_count == 0
 
 
-def test_a_decision_reference_too_long_for_the_request_line_is_could_not_ask(
-    tmp_path: Path,
+#: A reference that puts the request line past the 65 536 bytes a daemon reads,
+#: so a daemon of this release answers 414 before reading which generation the
+#: request speaks. The peer below reads a line that long, which the standard
+#: library's server does not, and answers what such a daemon answers.
+LONG_REFERENCE = "d" * 65_600
+
+
+@contextmanager
+def _answering_a_long_line(path: Path, status: int, document: dict[str, object]) -> Iterator[Path]:
+    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    listener.bind(str(path))
+    listener.listen(4)
+
+    def serve() -> None:
+        while True:
+            try:
+                peer, _ = listener.accept()
+            except OSError:
+                return
+            with peer, suppress(OSError):
+                head = b""
+                while b"\r\n\r\n" not in head:
+                    chunk = peer.recv(65536)
+                    if not chunk:
+                        break
+                    head += chunk
+                body = json.dumps(document).encode()
+                peer.sendall(
+                    f"HTTP/1.1 {status} Refused\r\nContent-Type: application/json\r\n"
+                    f"Connection: close\r\nContent-Length: {len(body)}\r\n\r\n".encode()
+                    + body
+                )
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    try:
+        yield path
+    finally:
+        listener.close()
+
+
+#: Every command that puts a reference in its request line.
+REFERENCED = {
+    "explain": ["explain", "--scope", "local", "--decision", LONG_REFERENCE],
+    "trace": ["trace", "--scope", "local", "--decision", LONG_REFERENCE],
+    "approvals show": ["approvals", "show", "--scope", "local", "--approval", LONG_REFERENCE],
+    "approvals approve": ["approvals", "approve", "--scope", "local", "--approval", LONG_REFERENCE],
+    "approvals reject": ["approvals", "reject", "--scope", "local", "--approval", LONG_REFERENCE],
+}
+
+
+@pytest.mark.parametrize("command", sorted(REFERENCED))
+def test_a_reference_too_long_for_the_request_line_is_could_not_ask(
+    tmp_path: Path, command: str
 ) -> None:
     """The daemon refuses the line before it reads its generation: 414, in generation 1."""
     refusal = {
@@ -160,9 +217,43 @@ def test_a_decision_reference_too_long_for_the_request_line_is_could_not_ask(
         "message": "the request line is longer than this daemon reads",
         "retryable": False,
     }
-    with answering(tmp_path / "d.sock", 414, refusal) as socket_path:
-        code, stdout, stderr = run(
-            "explain", "--scope", "local", "--decision", "d" * 9000, "--socket", str(socket_path)
-        )
-    assert code == exit_codes.EXIT_COULD_NOT_ASK, (stdout, stderr)
+    with _answering_a_long_line(tmp_path / "d.sock", 414, refusal) as socket_path:
+        code, stdout, stderr = run(*REFERENCED[command], "--socket", str(socket_path))
+    assert code == exit_codes.EXIT_COULD_NOT_ASK, (command, stdout, stderr[:300])
     assert "carried the problem request_malformed" in stderr
+
+
+@pytest.mark.parametrize("name", ["al\udcffice", "a" * 300], ids=["not-utf-8", "past-256-bytes"])
+@pytest.mark.parametrize("variable", ["SUDO_USER", "DOAS_USER"])
+def test_a_privilege_tool_naming_what_no_delegation_holds_is_refused_by_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, variable: str, name: str
+) -> None:
+    """Refused before it is sent, with the code a daemon gives the same declaration
+    (`delegation_invalid`, exit 3) — never a traceback and exit 1, « deny »."""
+    for other in ("SUDO_USER", "DOAS_USER", "SUDO_UID"):
+        monkeypatch.delenv(other, raising=False)
+    monkeypatch.setenv(variable, name)
+    stub = Stub("allow")
+    with serve(stub, tmp_path / "s.sock") as socket_path:
+        code, stdout, stderr = run(*COMMANDS["ask"], "--socket", str(socket_path))
+    assert code == exit_codes.EXIT_REFUSED, (stdout, stderr)
+    assert "refused: delegation_invalid: delegation" in stderr, stderr
+    assert "Traceback" not in stderr
+    assert "\udcff" not in stderr
+    assert stub.decision_count == 0
+
+
+def test_instrument_verify_against_a_daemon_of_0_3_3_gives_the_same_hint(tmp_path: Path) -> None:
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "app.py").write_text(SPAWNING_APP, encoding="utf-8")
+    pack = plant_spawn_pack(tmp_path)
+    with answering(tmp_path / "old.sock", 409, OLDER) as socket_path:
+        finished = instrument(
+            "verify", "--pack", str(pack), "--socket", str(socket_path), "--scope", "local",
+            "--", "app.py", cwd=tree,
+        )  # fmt: skip
+    assert finished.returncode == exit_codes.EXIT_COULD_NOT_ASK, finished.stderr
+    assert "carried the problem generation_unsupported" in finished.stderr
+    assert HINT in finished.stderr, finished.stderr
+    assert "Traceback" not in finished.stderr
