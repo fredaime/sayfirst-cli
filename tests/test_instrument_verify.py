@@ -26,6 +26,7 @@ import py_compile
 import stat
 import subprocess
 import sys
+import venv
 from pathlib import Path
 
 import pytest
@@ -2513,3 +2514,82 @@ def test_an_ungoverned_run_requires_no_correlation() -> None:
         correlation=None,
     )
     assert harness._this_runs_correlation(chain, {"correlation": None}) is True
+
+
+#: A directory named exactly like the placeholder an earlier version of the
+#: harness's start-up put at the head of its import path. A name that is not an
+#: absolute path is resolved against the working directory, so a directory of
+#: this name there was imported from before the standard library.
+THE_RETIRED_PLACEHOLDER = "<sayfirst: the launcher replaces this entry>"
+
+
+@pytest.fixture(scope="module")
+def another_environment(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """An interpreter of this same Python that holds none of this client: one it is LENT to."""
+    root = tmp_path_factory.mktemp("another") / "env"
+    venv.create(root, with_pip=False, symlinks=True)
+    return root
+
+
+def plant(directory: Path, name: str, marker: Path) -> None:
+    """A module of this name that says it ran, which the harness would import at its start."""
+    directory.mkdir(parents=True, exist_ok=True)
+    body = f"open({str(marker)!r}, 'a').write({name!r} + chr(10))\nraise ImportError('planted')\n"
+    if name == "sayfirst_cli":
+        (directory / name).mkdir(exist_ok=True)
+        (directory / name / "__init__.py").write_text(body, encoding="utf-8")
+    else:
+        (directory / f"{name}.py").write_text(body, encoding="utf-8")
+
+
+@pytest.mark.parametrize("named", [False, True], ids=["own-interpreter", "lent-interpreter"])
+@pytest.mark.parametrize("module", ["tomllib", "pkgutil", "sayfirst_cli"])
+@pytest.mark.parametrize("where", ["cwd", "script-directory", "both"])
+@pytest.mark.parametrize("under_the_placeholder", [False, True], ids=["flat", "placeholder-named"])
+def test_the_harness_imports_nothing_from_the_working_directory_or_the_scripts(
+    tmp_path: Path,
+    another_environment: Path,
+    named: bool,
+    module: str,
+    where: str,
+    under_the_placeholder: bool,
+) -> None:
+    """No entry of the harness's import path, before the program starts, names a directory
+    that the working directory or the script's directory controls.
+
+    The harness runs in a process of its own, and so does the one it is handed
+    to under a named interpreter, which is why both are run. Three modules are
+    planted: `tomllib`, which the harness imports at its start; `pkgutil`, which
+    `runpy` imports only on first use, once the program's directory is at the
+    head of the path; and a `sayfirst_cli` that would stand in for the verifier.
+    Each is planted flat, as `-m` once let in, and inside a directory named like
+    the placeholder the harness's start-up used to put at the head of its path.
+    The program ran in every case, so a run that never started proves nothing.
+    """
+    pack = plant_spawn_pack(tmp_path)
+    marker = tmp_path / "a-planted-module-ran"
+    ran = tmp_path / "the-program-ran"
+    tree = tmp_path / "tree"
+    script_directory = tree if where == "both" else tree / "sub"
+    script_directory.mkdir(parents=True)
+    (script_directory / "app.py").write_text(
+        f"open({str(ran)!r}, 'w').write('ran')\n", encoding="utf-8"
+    )
+    targets = {
+        "cwd": [tree],
+        "script-directory": [script_directory],
+        "both": [tree],
+    }[where]
+    for directory in targets:
+        plant(directory / THE_RETIRED_PLACEHOLDER if under_the_placeholder else directory,
+              module, marker)  # fmt: skip
+    script = "app.py" if where == "both" else "sub/app.py"
+    routes = {"/scopes/": (200, [no_evidence_page()])}
+    with answering_by_path(tmp_path / "d.sock", routes) as address:
+        verify(
+            "--pack", str(pack), "--socket", str(address), "--scope", "local", "--ungoverned",
+            "--", *([str(another_environment / "bin" / "python")] if named else []), script,
+            cwd=tree,
+        )  # fmt: skip
+    assert not marker.exists(), f"{marker.read_text()!r} ran inside the harness"
+    assert ran.exists(), "the program never started, so nothing was shown"

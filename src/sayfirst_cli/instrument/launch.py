@@ -40,6 +40,7 @@ from __future__ import annotations
 import atexit
 import importlib.util
 import os
+import pkgutil  # noqa: F401 - imported here so `runpy` need not, after the path is the program's
 import pwd
 import runpy
 import sys
@@ -66,11 +67,18 @@ ASK_TIMEOUT: Final[float] = 10.0
 #: interpreter rather than invented, so that one form is typed one way.
 MODULE_FORM: Final[str] = "-m"
 
-#: The head of the import path in an interpreter this command was handed to:
-#: the hand-over's bootstrap puts it there, and `_hand_off` replaces it with
-#: what that interpreter would have put there for the program. It names no
-#: directory, so nothing can be imported from it in the meantime.
-HANDED_OVER_HEAD: Final[str] = "<sayfirst: the launcher replaces this entry>"
+#: The attribute of `sys` that says this process was started by this client's
+#: own bootstrap (`interpreter`), in an interpreter of its own and with `-P`: the
+#: import path then holds nothing at its head for the launcher to replace, and
+#: the program's head is ADDED to it rather than put in place of one.
+#:
+#: A flag and not a placeholder entry on the path, deliberately. Any string put
+#: on `sys.path` is a path the import system resolves, and a name that is not an
+#: absolute path is resolved against the working directory: a directory of that
+#: exact name, planted there, would be imported from before the standard library
+#: — by the verifier, before the program started. What is on the path of such a
+#: process is the interpreter's own entries and nothing else.
+HANDED_OVER: Final[str] = "sayfirst_handed_over"
 
 #: What a caller is told at the last instant before the hand-off: which files
 #: are the program's OWN, which the hand-off reads to reach them, and which of
@@ -200,22 +208,22 @@ def run(
     return _hand_off(program, err, starting)
 
 
-def _the_head_for(program: Program) -> list[str]:
-    """What the interpreter would have put at the head of the import path for the program.
+def _put_the_program_on_the_path(program: Program) -> None:
+    """Give the program the head of the import path the interpreter would have given it.
 
     Its directory — for `-m`, the working directory — unless the person asked
     for a safe path (`-P`, `PYTHONSAFEPATH`), which puts nothing there. In this
     command's own interpreter the head is then an entry of the person's own,
     and it is kept: replacing it took a real directory off the path and the
-    program's import of it failed. Handed over, the flag is the hand-over's own
-    `-P`, the head is its placeholder, and the person's setting is read off the
-    environment that interpreter was given.
+    program's import of it failed. Handed over (`HANDED_OVER`), the process was
+    started with this client's own `-P`, its path has no head at all, and the
+    program's is added in front of the interpreter's entries; the person's
+    setting is read off the environment that interpreter was given.
     """
-    if sys.path and sys.path[0] == HANDED_OVER_HEAD:
-        return [] if os.environ.get("PYTHONSAFEPATH") else [program.first_on_the_path]
-    if sys.flags.safe_path:
-        return sys.path[:1]
-    return [program.first_on_the_path]
+    if getattr(sys, HANDED_OVER, False):
+        sys.path[:0] = [] if os.environ.get("PYTHONSAFEPATH") else [program.first_on_the_path]
+    elif not sys.flags.safe_path:
+        sys.path[:1] = [program.first_on_the_path]
 
 
 def hand_over(target: Sequence[str], *, err: TextIO, starting: Starting | None = None) -> int:
@@ -345,9 +353,10 @@ def _hand_off(program: Program, err: TextIO, starting: Starting | None = None) -
     # this after everything the program adds to it.
     atexit.register(restore)
     registered, running = atexit._ncallbacks(), _the_threads_running_now()
-    # Assigned as a slice, so a path with nothing on it is added to rather than
-    # subscripted. Every import this launcher needs is already done.
-    sys.path[:1] = _the_head_for(program)
+    # Every import this launcher needs is already done, `pkgutil` (which `runpy`
+    # imports on first use) included, so nothing of the program's directory is
+    # on the path while the launcher itself imports.
+    _put_the_program_on_the_path(program)
     try:
         if program.module is not None:
             origins = _refuse_a_name_that_names_no_module(program.module, starting)

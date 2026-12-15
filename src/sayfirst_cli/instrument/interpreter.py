@@ -142,11 +142,12 @@ CHOSEN_VARIABLE: Final[str] = "SAYFIRST_INTERPRETER_CHOSEN"
 #: its first argument, what to run as its second, and the arguments after that.
 #:
 #: The interpreter is started with `-P`, so nothing of the working directory is
-#: on the import path while this client imports itself; a placeholder then takes
-#: the head of the path, because the launcher REPLACES the head with what the
-#: interpreter would have put there for the program (`launch._hand_off`) and
-#: must find something there that is its to replace. The placeholder names no
-#: directory, so nothing can be imported from it in the meantime.
+#: on the import path while this client imports itself, and NOTHING is put on the
+#: path in its place: a string on `sys.path` is a path, a relative one is
+#: resolved against the working directory, and a directory planted there under
+#: that name would be imported from. The process is marked instead
+#: (`launch.HANDED_OVER`), which tells the launcher there is no head of the path
+#: to replace and that the program's is to be added.
 _BOOTSTRAP: Final[str] = f"""\
 import json, sys
 from importlib.machinery import PathFinder
@@ -171,7 +172,7 @@ class _Lent:
         )
 
 sys.meta_path.insert(0, _Lent)
-sys.path.insert(0, {launch.HANDED_OVER_HEAD!r})
+setattr(sys, {launch.HANDED_OVER!r}, True)
 kind, arguments = sys.argv[2], sys.argv[3:]
 if kind == "command":
     import os
@@ -181,6 +182,19 @@ if kind == "command":
 import runpy
 sys.argv = [kind, *arguments]
 runpy.run_module(kind, run_name="__main__", alter_sys=True)
+"""
+
+#: What runs first when this client's own module is started in a second process
+#: of the SAME interpreter (`module_command`): the module is the first argument.
+#: Started with `-P` as `_BOOTSTRAP` is, and marks the process the same way
+#: instead of leaving it to the flag, which the launcher would read as the
+#: person's own.
+_MODULE_BOOTSTRAP: Final[str] = f"""\
+import runpy, sys
+setattr(sys, {launch.HANDED_OVER!r}, True)
+module = sys.argv[1]
+sys.argv = [module, *sys.argv[2:]]
+runpy.run_module(module, run_name="__main__", alter_sys=True)
 """
 
 #: The second argument that asks for this client's own command line.
@@ -439,13 +453,22 @@ def command_in(executable: str, kind: str, *arguments: str) -> list[str]:
 def module_command(module: str, *arguments: str) -> list[str]:
     """How this process starts one of this client's own modules in a second process.
 
-    `sys.executable -m module` wherever this client is installed in the running
-    interpreter. In an interpreter that was LENT it, that spelling finds
+    Wherever this client is installed in the running interpreter, the module is
+    run from a short bootstrap in an interpreter started with `-P`, not with
+    `-m`: `-m` puts the working directory first on the import path, and a
+    `tomllib.py` left in the directory the command runs from would then run
+    inside the harness. The bootstrap marks the process (`launch.HANDED_OVER`)
+    as `command_in`'s does, and puts nothing on the path: a bare `-P` would be
+    read by the launcher as the person's own request for a safe path and take
+    the working directory away from a target named `-m`, and a placeholder
+    entry would be a path, resolved against the working directory.
+
+    In an interpreter that was LENT this client, that spelling finds
     nothing — the second process starts with no finder — so the lending is
     handed on with the command.
     """
     if _inherited() is None:
-        return [sys.executable, "-m", module, *arguments]
+        return [sys.executable, "-P", "-c", _MODULE_BOOTSTRAP, module, *arguments]
     return command_in(sys.executable, module, *arguments)
 
 
