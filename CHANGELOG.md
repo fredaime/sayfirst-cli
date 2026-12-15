@@ -18,16 +18,32 @@ declares; a release with no section fails the gate.
 - The contract and the boundary move to 0.4.0, which publish contract
   generation 2. This client speaks generation 2 only and does not fall back to
   generation 1. Upgrade the daemon first: a daemon of 0.3.3 answers a request
-  of generation 2 with `generation_unsupported`, and this client then says
-  that the daemon is older than this client and must be upgraded, and exits
-  « could not ask ».
+  of generation 2 with `generation_unsupported` in generation 1. This client
+  reports it as « could not ask » (`generation_unsupported`, exit 4), names
+  the problem the answer carried, and adds the hint line described below,
+  which names the two causes it cannot tell apart, an earlier daemon among
+  them, with what to do about it. `ask`, `explain`, the other reads and
+  `instrument run` end the same way; under `instrument run` that is one
+  message and exit 4, with no traceback.
+- An answer whose `contract_generation` is absent, a string, a float or a
+  boolean is « could not ask » (`generation_unsupported`, exit 4), whatever
+  it says: an `allow` stamped `"2"`, `2.0` or `true` is not an allow.
+- `SUDO_USER` or `DOAS_USER` carrying a control character or another
+  character generation 2 refuses is sent as a declared delegation that the
+  daemon refuses: `ask` exits 3 (`request_malformed`) where 0.3.3 exited 0.
+- `explain --decision` with a reference too long for the request line (the
+  daemon answers 414) exits 4 (`generation_unsupported`, naming
+  `request_malformed`) where 0.3.3 exited 3: the daemon refuses the line
+  before it reads which generation it speaks, so it answers in generation 1,
+  which this client does not read.
 - Generation 2 refuses control characters, line and paragraph separators,
-  directional formatting characters and lone surrogates in `--correlation`
-  (which is visible ASCII only) and in `--reason`; such a request is refused
-  by name (`request_malformed`) and nothing is recorded. The daemon of 0.4.0
-  still accepts them from a client that declares generation 1, and records
-  written before keep them, so they can still reach this client's output from
-  a daemon's records or from a bundle someone hands you.
+  directional formatting characters (U+206A to U+206F included) and lone
+  surrogates in `--correlation` (which is visible ASCII only), in `--reason`
+  and in a declared delegation; such a request is refused by name
+  (`request_malformed`) and nothing is recorded. The daemon of 0.4.0 still
+  accepts them from a client that declares generation 1, and records written
+  before keep them, so they can still reach this client's output from a
+  daemon's records or from a bundle someone hands you.
 - A daemon refuses a peer it does not admit before it reads which generation
   the request speaks, so the refusal comes in the oldest generation it
   serves. This client reports those admission refusals (`peer_not_admitted`,
