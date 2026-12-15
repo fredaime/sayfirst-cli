@@ -233,6 +233,11 @@ everywhere, and an abbreviated option (`--cap` for `--capability`) is one.
 - **Per-user mode is not a person in the loop against a hostile program.** The
   program shares the daemon's user id, so it can edit its policy and approve its
   own suspensions; no deployment this version provides prevents the latter.
+- **Two waits of one capability differ only by who asked and by a digest.**
+  `approvals show` names the capability, the scope, who asked, the rule and the
+  digest of the arguments, never the arguments themselves; nothing lists the
+  waits in progress and `approve` asks for no confirmation, so approving the
+  right wait rests on reading that digest.
 - **`instrument run` can fail open, and that is why `verify` exists.** An effect
   the interposition does not reach runs unasked — a decision never taken, not a
   denial overridden. `verify` reports it as this client's own finding, `6`, and

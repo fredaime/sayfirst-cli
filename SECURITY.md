@@ -146,6 +146,11 @@ Stated plainly rather than left for a reader to discover.
   and approve its own suspensions. No deployment this version provides prevents a
   governed program from approving its own suspension; separating the one who asks
   from the one who approves is planned, with no date.
+- **Two waits of one capability differ only by who asked and by a digest.**
+  `approvals show` names the capability, the scope, who asked, the rule and the
+  digest of the arguments, never the arguments themselves; nothing lists the
+  waits in progress and `approve` asks for no confirmation, so approving the
+  right wait rests on reading that digest.
 - **`instrument verify` checks the path it walked and nothing about a path it did
   not.** An effect that never ran is not an effect that was governed. The check
   says which of its endings happened and answers `7` rather than `0` whenever it

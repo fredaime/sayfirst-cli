@@ -20,7 +20,10 @@ directory made for it. It answered in the same shapes as the walk whose answers
 are printed here, which is an earlier release's. For 0.4.0, which is not on the
 index yet, the install of section 1 and `sayfirstd status` were run again the
 same way, from wheels built from the two 0.4.0 trees, and their answers below
-are that run's; the rest of the page has not been walked again on 0.4.0. Paths are written the way they read under an ordinary
+are that run's. Section 4's suspension, `approvals show`, `approvals approve`
+and the run that follows were walked again on this tree's 0.4.0 and answered in
+the shapes printed there; the rest of the page has not been walked again on
+0.4.0. Paths are written the way they read under an ordinary
 account (`~`, and `/run/user/1000` for the runtime directory). Your
 identifiers, timestamps, sizes and hashes will differ; the shapes will not.
 
@@ -481,7 +484,10 @@ hook it installed prints) is relayed as written. A refusal the boundary raises
 into the program and nobody handles is printed with its traceback escaped, in
 the main thread, in another thread and in a followed child alike, whether it
 escapes bare, wrapped in another exception, in an exception group, or from an
-exit handler or a finalizer. A traceback the program prints itself
+exit handler or a finalizer. One that ends the program because the daemon
+answered in another contract generation than this client speaks is not shown
+as a traceback: `instrument run` says so in one escaped message, adds the hint
+line `ask` gives, and exits `4`. A traceback the program prints itself
 (`traceback.print_exc()`, as `multiprocessing` does in a worker) is not reached
 and is written as the program wrote it. `--json` is not prose and is not changed: it
 carries the value exactly, and the standard JSON encoder escapes it.
@@ -557,7 +563,8 @@ declared as a loss of records, a manifest that does not recompute, a rederivatio
 that differs), else `7` if any file is not a bundle or cannot be read, if a
 bundle cannot be concluded, or if the directory holds no bundle, else `0`.
 An export never writes over a file: naming one that exists is refused (`64`). It is
-created readable by its owner only (`0600`), whatever the umask.
+created readable by its owner only, whatever the umask: mode `0600`, or narrower
+when the umask also removes the owner's own bits.
 
 ## 8. A control plane of your own
 
