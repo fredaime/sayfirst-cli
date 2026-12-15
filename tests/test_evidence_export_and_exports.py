@@ -14,7 +14,7 @@ import pytest
 from canned_daemon import answering_by_path
 from replies import Replies, verified
 from sayfirst_contract.artifacts import load_json
-from sayfirst_contract.evidence import verify_export
+from sayfirst_contract.evidence import manifest_hash, verify_export
 from sayfirst_contract.generation import CONTRACT_GENERATION
 from sayfirst_contract.transport.socket_client import VerifiedConnection
 
@@ -28,8 +28,23 @@ VECTORS = {
 }
 
 
+RECIPES = {
+    vector["name"]: vector["manifest_version"]
+    for vector in load_json("domain", "evidence-export-manifest-vectors.json")["vectors"]
+}
+
+
 def bundle(name="v1_intact_range"):
-    return {**deepcopy(VECTORS[name]), "contract_version": str(CONTRACT_GENERATION)}
+    """The vector as a daemon of this client's generation serves it.
+
+    The vectors were written under generation 1, and a bundle's digest
+    covers `contract_version`, so a bundle restamped for this generation is
+    digested again, as a daemon digests what it serves.
+    """
+    served = {**deepcopy(VECTORS[name]), "contract_version": str(CONTRACT_GENERATION)}
+    if served != VECTORS[name]:
+        served["manifest_hash"] = manifest_hash(served, version=RECIPES[name])
+    return served
 
 
 def run(*argv):

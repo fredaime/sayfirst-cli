@@ -290,6 +290,21 @@ def _run(arguments: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         # here — but what the plane said inside such an exception (its cause, its
         # context, a group's members) is still shown inert, by `display`, wherever
         # the interpreter prints it.
+        if _is_about_the_generation(outcome):
+            # Not an outcome about the effect: no daemon answered in the
+            # generation this client speaks, which is the invocation's setting
+            # and not the program's doing. Said as `ask` says it — one message,
+            # the hint, exit 4 — and not as a traceback out of the program.
+            render.write_problem(
+                {
+                    "code": render.GENERATION_UNSUPPORTED,
+                    "message": outcome.detail,  # type: ignore[attr-defined]
+                    "retryable": outcome.retryable,  # type: ignore[attr-defined]
+                },
+                stderr,
+                could_not_ask=True,
+            )
+            return exit_codes.EXIT_COULD_NOT_ASK
         sys.excepthook(type(outcome), outcome, outcome.__traceback__)
         code = ending_for(outcome)
         return exit_codes.EXIT_COULD_NOT_ASK if code is None else code
@@ -303,6 +318,14 @@ _ENDINGS: Final[tuple[tuple[type[BoundaryError], int], ...]] = (
     (AskRefused, exit_codes.EXIT_REFUSED),
     (CouldNotAsk, exit_codes.EXIT_COULD_NOT_ASK),
 )
+
+
+def _is_about_the_generation(outcome: BoundaryError) -> bool:
+    """Whether the boundary could not ask because no generation was agreed."""
+    return (
+        isinstance(outcome, CouldNotAsk)
+        and getattr(outcome, "problem_code", None) == render.GENERATION_UNSUPPORTED
+    )
 
 
 def ending_for(outcome: BaseException) -> int | None:

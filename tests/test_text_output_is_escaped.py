@@ -20,6 +20,7 @@ import pytest
 from canned_daemon import answering_by_path
 from documents import approval_record, decision_record
 from replies import Replies, verified
+from sayfirst_contract.generation import CONTRACT_GENERATION
 from test_evidence_export_and_exports import bundle
 
 from sayfirst_cli import reads, render
@@ -172,7 +173,7 @@ def _refused_run(
 
 def test_a_refusal_raised_into_the_program_is_escaped_and_keeps_its_code(tmp_path: Path) -> None:
     problem = {
-        "contract_generation": 1,
+        "contract_generation": CONTRACT_GENERATION,
         "code": "request_malformed",
         "message": f"bad{HOSTILE}",
         "retryable": False,
@@ -222,7 +223,7 @@ def test_the_programs_own_exit_message_is_relayed_as_it_was_written(tmp_path: Pa
 # -- every place the interpreter prints an unhandled refusal ------------------------------
 
 HOSTILE_PROBLEM = {
-    "contract_generation": 1,
+    "contract_generation": CONTRACT_GENERATION,
     "code": "request_malformed",
     "message": f"bad{HOSTILE}",
     "retryable": False,

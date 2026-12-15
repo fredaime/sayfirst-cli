@@ -12,13 +12,15 @@ $ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
 
 Everything on this page was run, in this order, before it was written down: the
 commands are pasted from a run, and so are their answers. The walk recorded for
-this release installed 0.3.3 with the first command from wheels built from the
-two release trees, given `--no-index` (it ran before 0.3.3 reached the index;
+0.3.3 installed it with the first command from wheels built from the two
+release trees, given `--no-index` (it ran before 0.3.3 reached the index;
 « From checkouts instead » below is that install), on a PATH with `python3` and
 no `python`, in a shell with neither repository on any path, under a home
 directory made for it. It answered in the same shapes as the walk whose answers
-are printed here, which is an earlier release's: only the five versions of
-section 1 were moved. Paths are written the way they read under an ordinary
+are printed here, which is an earlier release's. For 0.4.0, which is not on the
+index yet, the install of section 1 and `sayfirstd status` were run again the
+same way, from wheels built from the two 0.4.0 trees, and their answers below
+are that run's; the rest of the page has not been walked again on 0.4.0. Paths are written the way they read under an ordinary
 account (`~`, and `/run/user/1000` for the runtime directory). Your
 identifiers, timestamps, sizes and hashes will differ; the shapes will not.
 
@@ -41,14 +43,14 @@ identifiers, timestamps, sizes and hashes will differ; the shapes will not.
 
 ```console
 $ uv tool install sayfirst-cli --with-executables-from sayfirst-control-plane --with-executables-from sayfirstd
-Resolved 5 packages in 3ms
-Prepared 5 packages in 6ms
-Installed 5 packages in 1ms
- + sayfirst-boundary==0.3.3
- + sayfirst-cli==0.3.3
- + sayfirst-contract==0.3.3
- + sayfirst-control-plane==0.3.3
- + sayfirstd==0.3.3
+Resolved 5 packages in 14ms
+Prepared 5 packages in 67ms
+Installed 5 packages in 8ms
+ + sayfirst-boundary==0.4.0
+ + sayfirst-cli==0.4.0
+ + sayfirst-contract==0.4.0
+ + sayfirst-control-plane==0.4.0
+ + sayfirstd==0.4.0
 Installed 1 executable from `sayfirst-control-plane`: sayfirst-daemon
 Installed 1 executable from `sayfirstd`: sayfirstd
 Installed 1 executable: sayfirst
@@ -224,7 +226,7 @@ What the control plane recorded, read back from it:
 ```console
 $ sayfirstd status
 verified: true (server_uid 1000, expected 1000)
-contract generation: 1 (supported: 1)
+contract generation: 2 (supported: 2, 1)
 integrity grade: observability (the caller can write the store; the chain detects accidental corruption only)
 grade re-evaluation interval: 30 seconds
 privacy provider: none (captured content is recorded as given)

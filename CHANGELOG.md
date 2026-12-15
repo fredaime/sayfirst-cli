@@ -71,6 +71,59 @@ declares; a release with no section fails the gate.
   guard holds each of those links to the one address decided for it. Both
   READMEs open with the same summary and the same links.
 
+## 0.4.0
+
+- The contract and the boundary move to 0.4.0, which publish contract
+  generation 2. This client speaks generation 2 only and does not fall back to
+  generation 1. Upgrade the daemon first: a daemon of 0.3.3 answers a request
+  of generation 2 with `generation_unsupported` in generation 1. This client
+  reports it as « could not ask » (`generation_unsupported`, exit 4), names
+  the problem the answer carried, and adds the hint line described below,
+  which names the two causes it cannot tell apart, an earlier daemon among
+  them, with what to do about it. `ask`, `explain`, the other reads,
+  `instrument run` and `instrument verify` end the same way, with that hint;
+  under `instrument run` that is one message and exit 4, with no traceback.
+- An answer whose `contract_generation` is absent, a string, a float or a
+  boolean is « could not ask » (`generation_unsupported`, exit 4), whatever
+  it says: an `allow` stamped `"2"`, `2.0` or `true` is not an allow.
+- `SUDO_USER` or `DOAS_USER` carrying a control character or another
+  character generation 2 refuses is sent as a declared delegation that the
+  daemon refuses: `ask` exits 3 (`request_malformed`) where 0.3.3 exited 0.
+  One that no declaration holds at all — not UTF-8, or longer than 256
+  bytes — is refused by `ask` before it is sent, as `delegation_invalid`
+  (the code a daemon gives it) with exit 3, where 0.3.3 ended in a traceback
+  and exit 1, this client's code for « deny ».
+- A request a daemon refuses before it reads which generation it speaks is
+  answered in generation 1, which this client does not read, so it exits 4
+  (`generation_unsupported`, naming the code the answer carried) where 0.3.3
+  exited 3 (`request_malformed`): a reference that makes the request line
+  longer than the daemon reads (the daemon answers 414) to `explain
+  --decision`, `trace --decision` and `approvals show|approve|reject
+  --approval`, and an `ask` whose body is past the 65 536 bytes the daemon
+  reads, such as a `--correlation` of 70 000 characters.
+- Generation 2 refuses control characters, line and paragraph separators,
+  directional formatting characters (U+206A to U+206F included) and lone
+  surrogates in `--correlation` (which is visible ASCII only), in `--reason`
+  and in a declared delegation; such a request is refused by name
+  (`request_malformed`) and nothing is recorded. The daemon of 0.4.0 still
+  accepts them from a client that declares generation 1, and records written
+  before keep them, so they can still reach this client's output from a
+  daemon's records or from a bundle someone hands you.
+- A daemon refuses a peer it does not admit before it reads which generation
+  the request speaks, so the refusal comes in the oldest generation it
+  serves. This client reports those admission refusals (`peer_not_admitted`,
+  `peer_uid_unmapped`, `peer_credential_unavailable`,
+  `principal_groups_unavailable`) by their own code and message under any
+  generation it knows, with the exit a daemon of 0.3.3 gave them; any other
+  answer in another generation than the one asked in is still « could not
+  ask » with `generation_unsupported`, and the message names the problem the
+  answer carried. The line that follows names both causes this client cannot
+  tell apart — a daemon of an earlier release, or a refusal given before the
+  daemon read which generation the request speaks, such as a body past the
+  bound it reads — and claims neither.
+- A bundle exported under generation 1 (`contract_version` `"1"`) still
+  verifies offline.
+
 ## 0.3.3
 
 - A second distribution is built from this repository: `sayfirst`, the product
