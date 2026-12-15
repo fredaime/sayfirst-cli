@@ -6,6 +6,19 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- Exit codes of the evidence checks. A bundle whose chain is broken, that misses a
+  sequence without declaring it, whose manifest does not recompute, or whose
+  rederivation differs now exits `6` from `evidence audit`, `export` and
+  `exports`, where it exited `7` whenever the rederivation or the manifest could
+  not conclude; the finding outranks the inability. A gap the plane declared as a
+  loss of records (reason `dropped`, `torn` or `unflushed`, or a reason this client
+  does not know) is also `6` on `audit` (by scope or `--file`), `export` and
+  `exports`, where `audit --scope` answered `0`, provided the gap lies in the range
+  checked (`--from` to `--to`); a gap declared `purged`, or outside that range, is
+  shown and changes no code. `evidence exports DIR`
+  now exits `7`, not `0`, for a file that is not a bundle or cannot be read and for
+  a directory that holds no bundle. Scripts that treated `0` or `7` as « nothing
+  wrong » for these cases must be revisited.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,

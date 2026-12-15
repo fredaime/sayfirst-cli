@@ -512,7 +512,11 @@ The epoch `up` opened in this section is still open, so a range inside it is
 `coverage: unknown` until the next `down` closes it.
 
 `sayfirst evidence exports DIRECTORY` re-verifies every saved bundle with the contract
-distribution alone, no daemon needed, and exits with the worst result among them.
+distribution alone, no daemon needed, and exits with the worst result among them:
+`6` if any bundle holds a finding (a broken chain, a missing sequence, a gap
+declared as a loss of records, a manifest that does not recompute, a rederivation
+that differs), else `7` if any file is not a bundle or cannot be read, if a
+bundle cannot be concluded, or if the directory holds no bundle, else `0`.
 An export never writes over a file: naming one that exists is refused (`64`).
 
 ## 8. A control plane of your own

@@ -182,9 +182,18 @@ with that outcome's code (`1`, `5`, `3` or `4`) rather than the interpreter's
 `1`, which would read every one of them as a denial. `trace`, `explain` and
 `evidence history` exit `0` on a read, whatever the record said. The checks —
 `evidence audit`, `export`, `exports` and `instrument verify` — carry the local
-check's own result instead: `0` when it holds, `6` for a finding the plane did
-not state, `7` when it could not conclude, the ordinary answer for a bundle from
-an open epoch (so `sayfirst evidence export && …` is not how to script one);
+check's own result instead: `0` when it holds, `6` for a finding, `7` when it
+could not conclude, the
+ordinary answer for a bundle from an open epoch (so `sayfirst evidence export &&
+…` is not how to script one). A finding is a broken chain, a sequence missing
+without a declaration, a gap the plane declared as a loss of records (reason
+`dropped`, `torn`, `unflushed`, or one this client does not know) inside the range
+checked, a manifest that does not recompute, or a rederivation that differs; it
+outranks a `7` found in the same bundle (`export`, `exports`, `audit --file`) or
+in the same range (`audit --scope`). A gap declared `purged` is retention by
+decision: it is shown (`gap:`) and fails nothing, and a gap outside the range
+checked, before `--from` or after `--to`, is shown and counts for nothing. `exports` also answers `7` for a file that is not a bundle or cannot
+be read, and for a directory that holds no bundle;
 like every read, they answer `3` or `4` when the plane refused them or could not
 be asked. A misused invocation is `64`; a usage error is `2` everywhere.
 

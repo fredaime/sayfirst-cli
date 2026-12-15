@@ -55,7 +55,7 @@ def test_offline_audit_matches_the_published_verifier(tmp_path: Path, vector):
     ("name", "condition", "expected"),
     [
         ("v1_intact_range", ChainCondition.intact, exit_codes.EXIT_COULD_NOT_CHECK),
-        ("v2_broken_chain", ChainCondition.broken_at, exit_codes.EXIT_COULD_NOT_CHECK),
+        ("v2_broken_chain", ChainCondition.broken_at, exit_codes.EXIT_CHECK_FAILED),
         (
             "v2_unknown_preimage_version",
             ChainCondition.unverifiable,
@@ -67,10 +67,10 @@ def test_named_vector_exit_codes_follow_the_actual_contract(name, condition, exp
     """The verifier is the authority on the verdict, and this client renders it.
 
     Three published bundles, read rather than assumed: all three rederive
-    nothing, so the overall verdict is `unverifiable` and the exit is 7 for each
-    — including the one whose chain the verifier found broken, because a
-    rederivation that could not be attempted takes precedence over a chain
-    finding in `exit_for`.
+    nothing, so the overall verdict is `unverifiable`. The exit is 7 for the
+    intact chain and the unknown recipe, and 6 for the one whose chain the
+    verifier found broken, because a chain finding outranks a rederivation
+    that could not be attempted in `exit_for`.
 
     The two chain conditions are the pair worth keeping apart, and this row is
     where they are held apart. `broken_at` is a negative fact the verifier
@@ -171,9 +171,13 @@ def test_a_member_this_generation_does_define_never_takes_the_fallback():
             Rederivation.unverifiable,
             False,
             ChainCondition.broken_at,
-            exit_codes.EXIT_COULD_NOT_CHECK,
+            exit_codes.EXIT_CHECK_FAILED,
         ),
-        (Rederivation.differs, None, ChainCondition.broken_at, exit_codes.EXIT_COULD_NOT_CHECK),
+        (Rederivation.unverifiable, False, ChainCondition.intact, exit_codes.EXIT_CHECK_FAILED),
+        (Rederivation.unverifiable, True, ChainCondition.gap_at, exit_codes.EXIT_CHECK_FAILED),
+        (Rederivation.differs, None, ChainCondition.broken_at, exit_codes.EXIT_CHECK_FAILED),
+        (Rederivation.differs, None, ChainCondition.intact, exit_codes.EXIT_CHECK_FAILED),
+        (Rederivation.unverifiable, None, ChainCondition.intact, exit_codes.EXIT_COULD_NOT_CHECK),
     ],
 )
 def test_export_exit_precedence(overall, recomputes, condition, expected):
@@ -239,7 +243,10 @@ def test_offline_prose_keeps_local_and_served_verdicts_separate(tmp_path: Path, 
         *(f"issue: {issue}" for issue in verdict.issues),
         "verification: intact",
     ]
-    assert code == exit_codes.EXIT_COULD_NOT_CHECK
+    # A manifest that does not recompute is a finding (6); the others cannot conclude (7).
+    assert code == (
+        exit_codes.EXIT_CHECK_FAILED if manifest == "mismatch" else exit_codes.EXIT_COULD_NOT_CHECK
+    )
     assert stderr == ""
 
 
@@ -310,7 +317,13 @@ def test_content_the_verifier_cannot_judge_is_a_verdict_and_never_an_exception(
     path = tmp_path / "unjudgeable.json"
     path.write_text(json.dumps(bundle), encoding="utf-8")
     code, stdout, stderr = run("--file", str(path), *(["--json"] if as_json else []))
-    assert code == exit_codes.EXIT_COULD_NOT_CHECK
+    # Reordered entries no longer recompute the manifest: a finding, 6, which
+    # outranks the unverifiable chain. Every other damage cannot conclude: 7.
+    assert code == (
+        exit_codes.EXIT_CHECK_FAILED
+        if verdict.manifest_hash_recomputes is False
+        else exit_codes.EXIT_COULD_NOT_CHECK
+    )
     assert stderr == "", "a verdict is an answer; nothing about it belongs on the error stream"
     if as_json:
         assert json.loads(stdout)["result"] == {
