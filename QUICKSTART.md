@@ -105,7 +105,10 @@ were not there. « Ready » is said only after the daemon has **answered** a
 status request over its socket, and the four lines from `integrity grade:` down
 are that answer, in the daemon's own words. The grade is `observability`
 because in per-user mode you can write the store you are asking about; the
-quickstart does not get to say anything better than the daemon does.
+quickstart does not get to say anything better than the daemon does. The same
+sharing means the program you govern here can edit the policy and approve its
+own suspensions: this mode shows how the pieces work with a program that behaves
+as asked, and does not put a person in the loop against one that does not.
 
 Everything lives in one private directory (`0700`, files `0600`):
 
@@ -318,9 +321,9 @@ a wait the other way: every run of the same program is then denied with
 rule you edited names no `review_deadline_seconds` — and a restart of the daemon
 forgets it.
 
-## 5. Prove it
+## 5. Check it
 
-Put the rule back to `"allow"`, and ask for proof rather than a run:
+Put the rule back to `"allow"`, and ask for a check rather than a run:
 
 ```console
 $ sayfirst instrument verify --pack subprocess --scope local -- python3 my_agent.py
@@ -334,13 +337,17 @@ $ echo $?
 
 `verify` runs the program under the interpreter's own audit hook and checks each
 effect of a kind the pack names against the chain the daemon kept. `governed`
+holds for a cooperative program only — a hostile one can forge the verdict — and
 says exactly one thing: every such effect this run made was preceded by a
 recorded `allow`, for your account, after the run began. It is not a claim
 about paths the run did not take — a point no effect reached is `not-exercised`
 and exits `7`, never `0` — nor about calls the pack does not interpose;
-[`docs/PACKS.md`](docs/PACKS.md) states what the proof matches and what it does
+[`docs/PACKS.md`](docs/PACKS.md) states what the check matches and what it does
 not. The program's own output arrives on the error stream, so the report is
 alone on stdout.
+
+`confirmed`, below, means a bundle is consistent with itself: no key and no
+signature are involved, so it does not say the bundle is authentic or complete.
 
 ## 6. Stop, and what a stopped control plane means
 
@@ -520,7 +527,7 @@ verification: intact
 saved: closed.json (19 entries)
 ```
 
-Coverage is `complete` — nothing in that range is missing — and the check still says
+Coverage is `complete` — every entry the bundle carries lies in an epoch the daemon closed (the bundle says so itself, and nothing here checks that nothing was cut from its end) — and the check still says
 `unverifiable`, exit `7`, because section 4 put a person in that range: an approval,
 and every decision that follows from one — the run it authorised, and any
 `approval_rejected` denial — re-derives as `unverifiable` with the cause

@@ -155,7 +155,14 @@ def _audit(argv: Sequence[str], *, out: TextIO, err: TextIO) -> int:
     # per-user default address, which is what every other read does with no
     # `--socket` (`reads.address_of`).
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--file", type=Path, help="check an export without opening a socket")
+    source.add_argument(
+        "--file",
+        type=Path,
+        help=(
+            "check an export without opening a socket; confirmed means consistent "
+            "with itself, not authentic or complete"
+        ),
+    )
     source.add_argument("--socket", default=None, help=reads.SOCKET_HELP)
     parser.add_argument("--scope", help="the scope the question is asked in")
     parser.add_argument("--mode", choices=(PER_USER, SYSTEM), default=PER_USER)

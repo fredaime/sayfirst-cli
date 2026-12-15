@@ -108,12 +108,13 @@ silence, and it never ends in a traceback.
 ## Verifying
 
 `sayfirst instrument verify --pack PACK … --scope S -- <program>`
-proves one thing about one run: **every effect of a kind a designated pack
-names was preceded by a decision.** It proves it from two sources and no
+checks one thing about one run, and only for a cooperative program — one that
+behaves as asked; a hostile program can forge the verdict: **every effect of a kind a designated pack
+names was preceded by a decision.** It checks it from two sources and no
 third — the events the interpreter itself reports (`sys.addaudithook`) and the
 scope's evidence chain as the daemon recorded it. It shares no state with the
-engine, on purpose: a proof that trusts the thing it is proving is not a
-proof. Consequently the verdict does not change with how a decision came to be
+engine, on purpose: a check that trusts the thing it is checking is not a
+check. Consequently the verdict does not change with how a decision came to be
 in the chain, and `--ungoverned` — which runs the program with nothing in
 front of it — is a supported way to ask the chain alone.
 
@@ -141,7 +142,7 @@ are not judged. Should an effect on a point still be excluded by that rule
 after the program started — a program that opens one of its own start files,
 or writes to a name derived from its own bytecode cache — the report says so
 on that point as `unjudged: N`, the judged verdict stands beside it, and the
-run exits `7`: an effect this proof did not see is never a pass, with the one
+run exits `7`: an effect this check did not see is never a pass, with the one
 exclusion stated next.
 
 **With one exclusion, stated rather than left implicit.** Handing a program over
@@ -375,8 +376,8 @@ did not measure, and the count is what refuses the pass.
 These are the libraries a convenience pack is most often wanted for, and they are
 deliberately not shipped, for a reason in the verifier rather than in the
 classification. The verifier confirms an effect from a **distinct CPython audit
-event** and shares no state with the engine — a proof that trusts the thing it
-proves is not a proof (§ Verifying). The shipped packs each key on such an event:
+event** and shares no state with the engine — a check that trusts the thing it
+checks is not a check (§ Verifying). The shipped packs each key on such an event:
 `subprocess.Popen`, `urllib.Request`, `sqlite3.connect`. `requests`
 and `httpx` emit none of their own: their traffic reaches the interpreter only as
 `socket.connect`, which every other socket also raises, so a pack keying on it
@@ -399,7 +400,7 @@ Such a library can be **governed** (a pack wrapping `requests.Session.request`
 asks before the call, and `instrument run` would honour it); it cannot be
 **verified**, and article 9's gate requires the verifier to inspect every shipped
 pack. Shipping one anyway would either fail that gate or make the verifier key on
-a shared event — weakening the one-event-per-effect rule the whole proof rests
+a shared event — weakening the one-event-per-effect rule the whole check rests
 on. Closing this needs a verifier that can be given a library-specific
 confirmation without trusting the engine for it, which is a change to what the
 verifier is; until then, these are governed by writing the wrapper by hand

@@ -108,7 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verify.add_arguments(
         verbs.add_parser(
-            "verify", allow_abbrev=False, help="prove every named effect of a program was decided"
+            "verify",
+            allow_abbrev=False,
+            help="check that every named effect of a cooperative program was decided",
         )
     )
     # Declared so that `--help` names every verb this command answers, article 2's

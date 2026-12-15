@@ -40,9 +40,9 @@ itself rather than here, and this list is what it answers:
 - `approvals {show,approve,reject}` reads where one suspended wait stands and
   ends it exactly once;
 - `instrument {run,verify}` puts the boundary in front of somebody else's
-  program, and then proves — from the interpreter's own audit hook and the
+  program, and then checks — from the interpreter's own audit hook and the
   scope's evidence chain alone — that every effect of a named kind was preceded
-  by a decision. `instrument apply` is reserved for the committed code
+  by a decision, for a cooperative program only (see below). `instrument apply` is reserved for the committed code
   modification and refuses, saying so;
 - `packs {list,check}` lists the convenience packs this distribution ships and
   reads one the way the engine will before anything runs with it.
@@ -133,7 +133,20 @@ Stated plainly rather than left for a reader to discover.
   `evidence audit --file` exits `7`, « could not check », even when its chain is
   intact and its manifest recomputes. `docs/EVIDENCE-SURFACE.md` is the whole of
   it.
-- **`instrument verify` proves the path it walked and nothing about a path it did
+- **`instrument verify` is meaningful only for a cooperative program.** A hostile
+  program can forge its verdict, so `governed` is not proof about a program you
+  do not trust. It is a check that a program behaving as asked asked first.
+- **`confirmed` means a bundle is consistent with itself, and nothing more.** It
+  does not mean authentic and it does not mean complete: the offline check
+  (`evidence audit --file`, `evidence exports`) takes no key and no signature, so
+  a fabricated bundle can be `confirmed` with `coverage: complete`, and entries
+  removed from the end of a chain are not noticed. The exit codes are unchanged.
+- **Per-user mode puts no person between a hostile program and its approvals.**
+  The governed program shares the daemon's user id, so it can edit its own policy
+  and approve its own suspensions. No deployment this version provides prevents a
+  governed program from approving its own suspension; separating the one who asks
+  from the one who approves is planned, with no date.
+- **`instrument verify` checks the path it walked and nothing about a path it did
   not.** An effect that never ran is not an effect that was governed. The check
   says which of its endings happened and answers `7` rather than `0` whenever it
   could not conclude, including for a path the run never reached.
