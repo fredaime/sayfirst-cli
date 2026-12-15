@@ -47,11 +47,34 @@ EXIT_BY_OUTCOME: Final[dict[Outcome, int]] = {
 }
 
 
+class _HelpIsMisuse(argparse.Action):
+    """`--help` prints the usage and exits 64: asking for help is not an answer.
+
+    argparse's own `--help` exits 0, the one code that means « go ahead », so
+    a script that ran `sayfirst ask --capability files.delete --help` read an
+    allow. 64 is this client's code for an invocation that asked nothing.
+    """
+
+    def __init__(
+        self, option_strings, dest=argparse.SUPPRESS, default=argparse.SUPPRESS, help=None
+    ):
+        super().__init__(option_strings, dest, default=default, nargs=0, help=help)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        parser.print_help()
+        parser.exit(exit_codes.EXIT_MISUSE)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Every option this command accepts. None of them names a network."""
     parser = argparse.ArgumentParser(
+        allow_abbrev=False,
+        add_help=False,
         prog="sayfirst ask",
         description="Ask the control plane whether one capability may be exercised.",
+    )
+    parser.add_argument(
+        "-h", "--help", action=_HelpIsMisuse, help="show this help and exit 64 (not an answer)"
     )
     parser.add_argument("--capability", required=True, help="the kind of effect, and nothing more")
     parser.add_argument("--scope", default="local", help="the scope the question is asked in")

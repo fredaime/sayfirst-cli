@@ -195,7 +195,9 @@ decision: it is shown (`gap:`) and fails nothing, and a gap outside the range
 checked, before `--from` or after `--to`, is shown and counts for nothing. `exports` also answers `7` for a file that is not a bundle or cannot
 be read, and for a directory that holds no bundle;
 like every read, they answer `3` or `4` when the plane refused them or could not
-be asked. A misused invocation is `64`; a usage error is `2` everywhere.
+be asked. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
+not an answer, and `0` is the code that means « go ahead ». A usage error is `2`
+everywhere, and an abbreviated option (`--cap` for `--capability`) is one.
 
 ## What it is not (yet)
 

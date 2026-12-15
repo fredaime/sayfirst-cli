@@ -770,3 +770,15 @@ def test_exports_check_failed_outranks_a_non_bundle(tmp_path, no_socket):
     (tmp_path / "cut.json").write_text("{broken", encoding="utf-8")
     code, _, _ = run("exports", str(tmp_path))
     assert code == exit_codes.EXIT_CHECK_FAILED
+
+
+@pytest.mark.parametrize("mask", [0o022, 0o000])
+def test_export_is_created_owner_only_whatever_the_umask(tmp_path, daemon, mask):
+    path = tmp_path / "saved.json"
+    before = os.umask(mask)
+    try:
+        with daemon(200, bundle()) as (address, _http):
+            run(*export_arguments(path, address))
+    finally:
+        os.umask(before)
+    assert path.stat().st_mode & 0o777 == 0o600

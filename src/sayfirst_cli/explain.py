@@ -13,7 +13,9 @@ from . import reads, render
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="sayfirst explain", description="Read the record and reason of a decision."
+        allow_abbrev=False,
+        prog="sayfirst explain",
+        description="Read the record and reason of a decision.",
     )
     reads.add_connection_arguments(parser)
     parser.add_argument("--decision", required=True, help="the reference of the recorded decision")

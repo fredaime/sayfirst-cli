@@ -106,8 +106,8 @@ means no context, and the coverage is honestly unknown »).
    read it in the bundle's `gap` entries. No listing operation exists on the contract, and none is
    invented.
 4. **Rendering and exit codes:** the exit codes are 0 read/verified, 3 refused,
-   4 could not ask/read, 6 check failed, 7 could not check, 64 misuse, and 2 is
-   argparse's, reserved. `trace`/`explain` exit 0 on a read whatever the
+   4 could not ask/read, 6 check failed, 7 could not check, 64 misuse (also `ask --help`), and 2 is
+   argparse's, reserved (also an abbreviated option). `trace`/`explain` exit 0 on a read whatever the
    record's outcome; `audit`/`history` are distinct from `export`/`exports` as
    implemented. Machine output is the `ask` envelope with `result`.
 5. **Dispatch:** Q-C stays open; the reads dispatch from `main.py` exactly as

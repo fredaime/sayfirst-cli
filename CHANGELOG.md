@@ -27,6 +27,12 @@ declares; a release with no section fails the gate.
   in either directory (a `tomllib.py` or a `pkgutil.py`, say) is no longer
   imported by the verifier; the program still gets the path the interpreter
   would have given it.
+- `sayfirst evidence export` creates the bundle with mode `0600`, whatever the
+  umask, instead of `0644`; the file never exists with wider rights. Refusing
+  to write over an existing file is unchanged.
+- No option is abbreviated any more: `--cap` for `--capability` is a usage
+  error (`2`) on every command. `sayfirst ask --help` exits `64` instead of
+  `0`, so a help request is never read as an `allow`.
 - The index pages of `sayfirst-cli` and `sayfirst` say what the product is in
   their first line, carry keywords and the classifiers that describe it (the
   console, the audience, Linux and macOS, security), and link to the issues,

@@ -517,7 +517,8 @@ distribution alone, no daemon needed, and exits with the worst result among them
 declared as a loss of records, a manifest that does not recompute, a rederivation
 that differs), else `7` if any file is not a bundle or cannot be read, if a
 bundle cannot be concluded, or if the directory holds no bundle, else `0`.
-An export never writes over a file: naming one that exists is refused (`64`).
+An export never writes over a file: naming one that exists is refused (`64`). It is
+created readable by its owner only (`0600`), whatever the umask.
 
 ## 8. A control plane of your own
 

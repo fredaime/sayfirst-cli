@@ -49,6 +49,7 @@ def entry_point(name: str) -> Callable[..., int]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
+        allow_abbrev=False,
         prog="sayfirst",
         description=("Ask the sayfirst control plane before an effect, and read what it decided."),
     )
@@ -56,7 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name in COMMANDS:
         # Declared so `--help` names every subcommand this tool answers. Each
         # subcommand's own parser reads its arguments, after the dispatch below.
-        commands.add_parser(name, add_help=False)
+        commands.add_parser(name, allow_abbrev=False, add_help=False)
     return parser
 
 
