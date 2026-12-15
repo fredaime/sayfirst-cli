@@ -80,7 +80,7 @@ ARTEFACT_CHECKER = "uvx twine@7.0.0 check dist/*"
 #: workflow spells them on. The control plane's release workflow pins the same
 #: action for the same reason: a release built by whichever uv resolved that day
 #: is a release nobody can cut twice.
-UV_ACTION = "      - uses: astral-sh/setup-uv@v5"
+UV_ACTION = "      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2"
 UV_VERSION = '          version: "0.12.5"'
 
 #: The action that hands the built distributions to the index, however it is
@@ -88,13 +88,14 @@ UV_VERSION = '          version: "0.12.5"'
 #: the first is the use nobody asserted about.
 PUBLISH_ACTION = re.compile(r"pypa/gh-action-pypi-publish@\S+")
 
-#: The only pinning this workflow accepts for it: a release of the action, named
-#: in full, like the uv version and the artefact checker beside it. `@release/v1`
+#: The only pinning this workflow accepts for it: the commit of one release
+#: (v1.14.2) of the action, named in full, like the uv version and the artefact
+#: checker beside it. `@release/v1`
 #: — the form the action's own documentation offers — is a ref that moves, so the
 #: last step between a build and the world could change its behaviour between two
 #: releases without either release changing. The control plane's release workflow
 #: is held to the same form.
-PINNED_RELEASE = re.compile(r"pypa/gh-action-pypi-publish@v\d+\.\d+\.\d+")
+PINNED_RELEASE = re.compile(r"pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33")
 
 #: The public repository the contract is read from, as a workflow spells a
 #: repository: owner and name, derived from the URL the publication guard holds.
@@ -215,9 +216,10 @@ def _unpinned_release_tools(text: str) -> list[str]:
 
     One reading of the rule, so that the green case and the planted mutations
     below ask the same question: two copies of one rule is how a guard and its
-    own probe stop agreeing. The gate workflow is deliberately not held to this
-    — it reports on the tree under the toolchain of the day, which is what a
-    gate is for.
+    own probe stop agreeing. The gate workflow is deliberately not held to a
+    pinned tool VERSION — it reports on the tree under the toolchain of the day,
+    which is what a gate is for; its actions are still pinned by commit, which
+    `tests/test_actions_are_pinned_by_commit.py` holds.
     """
     lines = text.splitlines()
     problems: list[str] = []
@@ -448,7 +450,7 @@ def test_the_pinning_rule_catches_a_toolchain_that_moves() -> None:
         ("the artefact checker", ARTEFACT_CHECKER, "uvx twine check dist/*"),
         (
             "the publish action",
-            "uses: pypa/gh-action-pypi-publish@v1.14.2",
+            "uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33",
             "uses: pypa/gh-action-pypi-publish@release/v1",
         ),
     ):
@@ -652,7 +654,7 @@ def test_the_depth_rule_catches_a_planted_shallow_checkout() -> None:
     """WATCHED FIRING. A rule whose only evidence is that it passes today would
     also pass if it had stopped applying."""
     planted = [
-        "      - uses: actions/checkout@v5",
+        "      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
         "        with:",
         "          path: sayfirst-cli",
     ]

@@ -65,6 +65,7 @@ sayfirst = "sayfirst_cli.main:run"
 [dependency-groups]
 dev = [
   "pytest==8.4.1",
+  "pyyaml==6.0.3",
   "ruff==0.12.12",
   "sayfirst-contract[stub]==0.4.0",
 ]

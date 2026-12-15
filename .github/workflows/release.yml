@@ -75,12 +75,12 @@ jobs:
     name: build and check the distributions
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           path: sayfirst-cli
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           version: "0.12.5"
 
@@ -140,7 +140,7 @@ jobs:
           echo "tag=v${pinned}" >> "$GITHUB_OUTPUT"
           echo "The contract is read at v${pinned}." >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
           repository: fredaime/sayfirst-control-plane
@@ -192,7 +192,7 @@ jobs:
         working-directory: sayfirst-cli
         run: ls -l dist/ >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: distributions
           path: sayfirst-cli/dist/
@@ -207,7 +207,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: distributions
           path: dist/
@@ -217,4 +217,4 @@ jobs:
       # whose rules can change between two releases without either release
       # changing — the change arriving as a red release, or as a published
       # artefact, rather than as a diff somebody reviewed.
-      - uses: pypa/gh-action-pypi-publish@v1.14.2
+      - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
