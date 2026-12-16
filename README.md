@@ -207,7 +207,14 @@ decision: it is shown (`gap:`) and fails nothing, and a gap outside the range
 checked, before `--from` or after `--to`, is shown and counts for nothing. `exports` also answers `7` for a file that is not a bundle or cannot
 be read, and for a directory that holds no bundle;
 like every read, they answer `3` or `4` when the plane refused them or could not
-be asked. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
+be asked.
+
+One refusal is made by the client itself and still exits `3`. When `SUDO_USER` or
+`DOAS_USER` holds a name that is not UTF-8 or is longer than 256 bytes, `ask`
+refuses locally as `delegation_invalid` with `verified: false`, and nothing is
+sent. That is an exception to the rule that a problem the client creates itself is
+« could not ask » (`4`): the request can never be accepted, so retrying cannot
+help, and it matches the local refusal of `--correlation` and `--reason`. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
 not an answer, and `0` is the code that means « go ahead ». A usage error is `2`
 everywhere, and an abbreviated option (`--cap` for `--capability`) is one.
 
