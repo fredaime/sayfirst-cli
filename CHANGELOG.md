@@ -4,7 +4,7 @@
 Every release of this client carries a section here, named for the version the project file
 declares; a release with no section fails the gate.
 
-## 0.4.0
+## 0.4.0 - 2026-12-16
 
 Contract generation 2, with the fixes and the documentation that ship beside
 it. Upgrade the daemon first: this client speaks generation 2 only and needs a

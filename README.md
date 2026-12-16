@@ -127,9 +127,9 @@ Everything the three commands above need is on the Python index:
 `sayfirst-cli`, the `sayfirst-contract` it speaks and the `sayfirst-boundary` a
 governed program holds its grants in, and the control plane's
 `sayfirst-control-plane` and `sayfirstd`. The first command installs all five
-and builds nothing. The index holds 0.3.3 until 0.4.0 is published; this tree
-is 0.4.0, which speaks contract generation 2 only and needs a daemon of 0.4.0
-(a daemon of 0.3.3 answers it « could not ask »). A checkout builds the same
+and builds nothing. The index holds 0.4.0, and so does this tree. 0.4.0 speaks
+contract generation 2 only and needs a daemon of 0.4.0 (a daemon of 0.3.3
+answers it « could not ask »). A checkout builds the same
 thing — the quickstart's first section gives the three lines.
 
 Installed on its own, the client brings three distributions and no more: the
@@ -314,8 +314,9 @@ GitHub's private reporting, never a public issue — [`LICENSE`](LICENSE),
 
 ## Status
 
-**0.2.0 is the first public release**, 2026-09-17. 0.3.3 is the latest one
-published; this tree is 0.4.0, not yet published.
+**0.2.0 is the first public release**, 2026-09-17. 0.4.0, published
+2026-12-16, is the latest one; 0.3.3 and the releases before it are on the index
+and receive no security fixes (see [`SECURITY.md`](SECURITY.md)).
 What is *not* here is named too, because a surface a reader assumes is an
 overclaim: `connect`, `profile`, `whoami`, `integrate` and `version` are in
 [`docs/PARTITION.md`](docs/PARTITION.md) and none of them exists here.

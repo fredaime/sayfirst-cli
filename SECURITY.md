@@ -155,11 +155,31 @@ Stated plainly rather than left for a reader to discover.
   not.** An effect that never ran is not an effect that was governed. The check
   says which of its endings happened and answers `7` rather than `0` whenever it
   could not conclude, including for a path the run never reached.
-- **No release has been published.** The one act that publishes a distribution is
-  the operator's tag — `docs/publication-checklist.md` says so, and the release
-  workflow starts on no other event — and none has been cut. So there is no
-  distribution on any index to audit or pin, and no signature scheme to describe
-  yet; `CHANGELOG.md` is where the first one is named.
+
+## Releases, and which are supported
+
+Releases of this client are on the Python index: `sayfirst-cli`, and the
+umbrella `sayfirst` that installs the whole product. Each is published from a
+tag, by `.github/workflows/release.yml` and by nothing else: the workflow starts
+on the operator's tag, runs the gate, builds, and then waits at the `pypi`
+deployment environment, whose required reviewer must approve before anything is
+uploaded. The upload uses **trusted publishing** — the index verifies the
+workflow's own identity, and no token is stored anywhere. Whether the
+environment demands a reviewer and whether the index trusts the workflow are
+settings of the repository and of the index, which no file here can read;
+`docs/publication-checklist.md` lists them as acts. This document does not
+describe a signature scheme, because none is published: what the index holds is
+the distribution and the index's own record of who published it.
+
+**Supported for security fixes: 0.4.0**, the release this document ships with.
+A fix is made on the line of the latest release and published as a new release
+of it.
+
+**0.3.0 to 0.3.3 are on the index and receive no fixes.** Upgrade. The upgrade
+is not only of this client: 0.4.0 speaks contract generation 2 only and needs a
+daemon of 0.4.0, so upgrade the control plane first (`CHANGELOG.md`, section
+0.4.0). A 0.3.x client does not work against a 0.4.0 daemon's generation 2 and
+is not a configuration to stay on. Earlier releases are not supported either.
 
 ## Publication
 
