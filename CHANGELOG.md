@@ -4,6 +4,13 @@
 Every release of this client carries a section here, named for the version the project file
 declares; a release with no section fails the gate.
 
+## Unreleased
+
+- The README is reorganised. The quickstart comes first, with `uv tool install
+  sayfirst` as the install. A new section states the security audit of 0.3.3,
+  what 0.4.0 fixed and what remains open. The page on the index changes with
+  the next release.
+
 ## 0.4.0
 
 Contract generation 2, with the fixes and the documentation that ship beside
