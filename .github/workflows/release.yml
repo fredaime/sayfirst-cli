@@ -15,31 +15,22 @@ name: release
 # discovered after them: started by hand with publishing switched off, it runs
 # the gate, builds the distributions and checks the artefacts, and stops.
 #
-# WHERE THIS WORKFLOW READS THE CONTRACT, AND WHY IT IS NOT WHERE `ci.yml`
-# READS IT. The gate builds `sayfirst-contract` from a checkout of the control
-# plane rather than installing it from an index. `ci.yml` takes that checkout
-# from the repository this project has not opened yet, and carries a read
-# credential to reach it. A release is different, because a release happens
-# after publication and in a fixed order: the contract is published before the
-# client that pins it. So this workflow reads the PUBLIC control plane,
+# WHERE THIS WORKFLOW READS THE CONTRACT. The gate builds `sayfirst-contract`
+# from a checkout of the control plane rather than installing it from an index.
+# `ci.yml` takes that checkout from the same place and carries no credential
+# either: this workflow reads the PUBLIC control plane,
 # `fredaime/sayfirst-control-plane`, at the tag the client's own pin names, and
 # carries NO credential — nothing here can reach a repository a stranger
 # cannot. The tag is `v` followed by the pinned contract version, read out of
 # `pyproject.toml` by the step below: the version is not spelled a second time
 # anywhere in this file, because a version spelled twice is a version that will
-# eventually be spelled two ways.
-#
-# One consequence, written here rather than met in a red run. BEFORE the
-# contract is published, NEITHER path of this workflow can finish on a runner:
-# the public repository does not exist, so the second checkout fails and the
-# gate never starts. That is the honest failure — a release checked against
-# nothing is not a release — and it is why the dry run is proven on the
-# operator's own machine instead, where the version reader, the build and the
-# artefact check run against a local checkout of the control plane. The first
-# green run of this file in CI is therefore a run after the contract is
-# published, which is also the day the second checkout becomes an ordinary
-# install and article 16's « a fork can build, test and contribute with nothing
-# but this repository » is met.
+# eventually be spelled two ways. A release happens in a fixed order — the
+# contract is published before the client that pins it — so that tag exists by
+# the time this workflow runs; if it does not, the checkout fails and the gate
+# never starts, which is the honest failure: a release checked against nothing
+# is not a release. That a fork can build, test and contribute with nothing but
+# this repository is article 16's requirement, held here by the absence of any
+# credential.
 #
 # A reduced gate is never a release. `scripts/gate.sh` has three outcomes and
 # not two: 75 means the contract was absent and some checks did not run. A

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Which tests the contract carries, established by watching them ask for it.
 
-`sayfirst-contract` is published on no index — article 0 forbids publishing
-anything until the marks are filed — and it cannot be vendored here either
+`sayfirst-contract` is on the Python index, but this repository's gate builds it from a checkout
+of the control plane rather than installing it, and it cannot be vendored here either
 (article 14 and `docs/PROVENANCE.md`: the first copy into an open repository is
 blocked by a question counsel owns). So there are machines where the contract
 simply is not present: a fork with no network, a runner behind a proxy, anyone

@@ -17,13 +17,13 @@ release trees, given `--no-index` (it ran before 0.3.3 reached the index;
 « From checkouts instead » below is that install), on a PATH with `python3` and
 no `python`, in a shell with neither repository on any path, under a home
 directory made for it. It answered in the same shapes as the walk whose answers
-are printed here, which is an earlier release's. For 0.4.0, which is not on the
-index yet, the install of section 1 and `sayfirstd status` were run again the
-same way, from wheels built from the two 0.4.0 trees, and their answers below
-are that run's. Section 4's suspension, `approvals show`, `approvals approve`
-and the run that follows were walked again on this tree's 0.4.0 and answered in
-the shapes printed there; the rest of the page has not been walked again on
-0.4.0. Paths are written the way they read under an ordinary
+are printed here, which is an earlier release's. For 0.4.0 the install of section 1 and `sayfirstd status` were run again the
+same way, from wheels built locally from the two 0.4.0 trees, before 0.4.0 was
+on the index; their answers below are that run's, and the install has not been
+walked again from the index itself. Section 4's suspension, `approvals show`,
+`approvals approve` and the run that follows were walked again on this tree's
+0.4.0 and answered in the shapes printed there; the rest of the page has not
+been walked again on 0.4.0. Paths are written the way they read under an ordinary
 account (`~`, and `/run/user/1000` for the runtime directory). Your
 identifiers, timestamps, sizes and hashes will differ; the shapes will not.
 

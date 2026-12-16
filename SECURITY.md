@@ -155,11 +155,52 @@ Stated plainly rather than left for a reader to discover.
   not.** An effect that never ran is not an effect that was governed. The check
   says which of its endings happened and answers `7` rather than `0` whenever it
   could not conclude, including for a path the run never reached.
-- **No release has been published.** The one act that publishes a distribution is
-  the operator's tag — `docs/publication-checklist.md` says so, and the release
-  workflow starts on no other event — and none has been cut. So there is no
-  distribution on any index to audit or pin, and no signature scheme to describe
-  yet; `CHANGELOG.md` is where the first one is named.
+
+## Releases, and which are supported
+
+Releases of this client are on the Python index: `sayfirst-cli`, and the
+umbrella `sayfirst` that installs the whole product. Each is published from a
+tag, by `.github/workflows/release.yml` and by nothing else: the workflow starts
+on the operator's tag, runs the gate, builds, and then publishes from the `pypi`
+deployment environment, which is configured to require a reviewer: an approval
+is asked for before anything is uploaded. The upload uses **trusted
+publishing** — the index verifies the workflow's own identity, and no token is
+stored anywhere. That the environment requires a reviewer, and that the index
+trusts the workflow, are settings of the repository and of the index; no file in
+this repository can show them, and `docs/publication-checklist.md` lists them as
+acts for the operator.
+
+**What the index holds as a signature.** Every file of this project on the index
+carries a PEP 740 publish attestation, made by the publishing action: a
+Sigstore-signed envelope whose certificate names this repository's workflow
+(`fredaime/sayfirst-cli/.github/workflows/release.yml@refs/tags/vX`, where `vX`
+is the release's tag) and the `pypi` environment. It says which workflow, on
+which tag, published that file. It does not say the code is free of defects, and
+it is not a signature by a person. No other signature scheme is used here: there
+is no detached signature and no key of the project to import. To check one,
+read it from the index, for a file and its version,
+
+```console
+$ curl -s -H 'Accept: application/vnd.pypi.integrity.v1+json' \
+    https://pypi.org/integrity/sayfirst-cli/0.4.0/sayfirst_cli-0.4.0-py3-none-any.whl/provenance
+```
+
+and have a verifier such as `pypi-attestations` check the downloaded file
+against this repository (`pypi-attestations verify pypi --repository
+https://github.com/fredaime/sayfirst-cli pypi:sayfirst_cli-0.4.0-py3-none-any.whl`).
+
+**Supported for security fixes: 0.4.0**, the release this document ships with.
+A fix is made on the line of the latest release and published as a new release
+of it.
+
+**0.3.0 to 0.3.3 are on the index and receive no fixes.** Upgrade the client,
+and the control plane first: 0.4.0 speaks contract generation 2 only and needs a
+daemon of 0.4.0 (`CHANGELOG.md`, section 0.4.0). A 0.3.x client keeps working
+against a 0.4.0 daemon, which serves generations 2 and 1 — generation 1 is kept
+until at least 2027-06-16 and 0.6.0 — but only in generation 1, so it gets none
+of generation 2's refusals, such as the refusal of control characters in
+`--correlation`. That is a configuration to leave, not to stay on. Earlier
+releases are not supported either.
 
 ## Publication
 
@@ -172,8 +213,8 @@ is kept there as the record of how this one was built.
 GitHub's **private vulnerability reporting** is enabled here in the same act that created the
 repository (article 0), so that the channel named below exists from the first public minute — the
 hosting platform permits that setting on a public repository only. Both acts are lines of
-`docs/publication-checklist.md`, which is where the date and the reference each one produced are
-recorded.
+`docs/publication-checklist.md`, which lists them as acts for the operator; whether one was
+performed is not something any file here records.
 
 ## Reporting a vulnerability
 

@@ -37,6 +37,12 @@ EXIT_DENY: Final[int] = 1
 
 #: The request was refused — the question was received and rejected.
 #: The value `sayfirstd whoami` publishes for the same situation.
+#: Also the exit of one request this client refuses before sending anything:
+#: `SUDO_USER` (or `DOAS_USER`, read only when `SUDO_USER` is empty or unset)
+#: holding a name that is not UTF-8 or is over 256 bytes is `delegation_invalid`
+#: with `verified: false`. It is not `EXIT_COULD_NOT_ASK` because the request can
+#: never be accepted, so retrying cannot help, and it gets the exit and the code
+#: a daemon gives a request it refuses.
 EXIT_REFUSED: Final[int] = 3
 
 #: The control plane could not be asked, or answered something this generation

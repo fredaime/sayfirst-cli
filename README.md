@@ -127,9 +127,9 @@ Everything the three commands above need is on the Python index:
 `sayfirst-cli`, the `sayfirst-contract` it speaks and the `sayfirst-boundary` a
 governed program holds its grants in, and the control plane's
 `sayfirst-control-plane` and `sayfirstd`. The first command installs all five
-and builds nothing. The index holds 0.3.3 until 0.4.0 is published; this tree
-is 0.4.0, which speaks contract generation 2 only and needs a daemon of 0.4.0
-(a daemon of 0.3.3 answers it « could not ask »). A checkout builds the same
+and builds nothing. The index holds 0.4.0, and so does this tree. 0.4.0 speaks
+contract generation 2 only and needs a daemon of 0.4.0 (a daemon of 0.3.3
+answers it « could not ask »). A checkout builds the same
 thing — the quickstart's first section gives the three lines.
 
 Installed on its own, the client brings three distributions and no more: the
@@ -207,7 +207,16 @@ decision: it is shown (`gap:`) and fails nothing, and a gap outside the range
 checked, before `--from` or after `--to`, is shown and counts for nothing. `exports` also answers `7` for a file that is not a bundle or cannot
 be read, and for a directory that holds no bundle;
 like every read, they answer `3` or `4` when the plane refused them or could not
-be asked. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
+be asked.
+
+One request is refused by the client before it is sent, and exits `3`. When
+`SUDO_USER` (or `DOAS_USER`, which is read only when `SUDO_USER` is empty or
+unset) holds a name that is not UTF-8 or is longer than 256 bytes, `ask` refuses
+locally as `delegation_invalid` with `verified: false`, and nothing is sent.
+Nothing was asked of the daemon, which is why it is not a « could not ask »
+(`4`) — but the request can never be accepted, so retrying cannot help, and it
+gets the exit `3` and the `delegation_invalid` code that a daemon gives a
+request it refuses. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
 not an answer, and `0` is the code that means « go ahead ». A usage error is `2`
 everywhere, and an abbreviated option (`--cap` for `--capability`) is one.
 
@@ -314,8 +323,9 @@ GitHub's private reporting, never a public issue — [`LICENSE`](LICENSE),
 
 ## Status
 
-**0.2.0 is the first public release**, 2026-09-17. 0.3.3 is the latest one
-published; this tree is 0.4.0, not yet published.
+**0.2.0 is the first public release**, 2026-09-17. 0.4.0 is the
+latest one; 0.3.3 and the releases before it are on the index and receive no
+security fixes (see [`SECURITY.md`](SECURITY.md)).
 What is *not* here is named too, because a surface a reader assumes is an
 overclaim: `connect`, `profile`, `whoami`, `integrate` and `version` are in
 [`docs/PARTITION.md`](docs/PARTITION.md) and none of them exists here.

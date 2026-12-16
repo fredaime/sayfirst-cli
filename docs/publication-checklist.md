@@ -44,16 +44,11 @@ the hosting platform.
   publishes begins with `https://github.com/fredaime/sayfirst-cli`, and the guard
   `tests/test_pointers_survive_publication.py` holds that name. A different name is a change to
   both, in one commit, before the tag is cut.
-- [ ] Make the two workflow edits publication requires, and read what the two files claim about
-  article 16 again afterwards. `ci.yml` builds the contract from a checkout of the control plane's
-  repository, which this project has not opened yet, and carries `CONTROL_PLANE_READ_TOKEN` to
-  reach it: on publication day that checkout becomes one of the public repository with no token,
-  or an ordinary install of the published contract. `release.yml`'s second checkout becomes an
-  install of the published distributions at the version this client pins. Both files say
-  publication day is also the day article 16's « a fork can build, test and contribute with
-  nothing but this repository » is met — which is true only once these two edits land. Until they
-  do, a fork still gets a reduced gate on a day two published files say otherwise. They are edits
-  to the tree, so they land before the tree is reviewed and pushed.
+- [ ] Confirm that the two workflow edits publication requires are in the tree, and read what the
+  two files claim about article 16 again. `ci.yml` and `release.yml` both build the contract from a checkout of the control plane's public repository, at the tag
+  this client's own pin names, and carry no credential: no token is read by either. Both files
+  say a fork can build, test and contribute with nothing but this repository, which is true
+  while that holds. Check that no `secrets.` reference has come back into either file.
 - [ ] Create the public repository, fresh, with private vulnerability reporting enabled in the
   same act (article 0), so that `SECURITY.md` names a channel that exists from the first public
   minute — the hosting platform allows that setting on a public repository only. Every open
@@ -96,12 +91,11 @@ the hosting platform.
   this list asks for it, and no document of this repository carries it; the line exists so that a
   reader of this page knows where the count lives rather than going to look for a page this
   repository does not keep.
-- [ ] Prove the dry run before the tag. This workflow's gate step reaches the control plane at its
-  own public repository, which does not exist until the marks are filed and it is published — so
-  a dispatch cannot finish in CI before then. The dry run is proven locally by hand instead, on
-  the release branch, recorded below under "What the dry run proved, and when". After
-  publication, dispatch the release workflow in CI the same way, with `publish` left `false`, and
-  read what it built from the run's summary.
+- [ ] Prove the dry run before the tag. Dispatch the release workflow in CI with `publish` left
+  `false`: its gate step reaches the control plane's public repository at the tag this client's
+  pin names, which must exist, so the contract is published first. Read what it built from the
+  run's summary. The dry run recorded below under "What the dry run proved, and when" was done
+  by hand on a local checkout, before that was possible.
 - [ ] **Cut the tag on a commit whose whole gate is green on the default branch.** A tag reproduces
   one leg of the gate and no more, while the other legs run on pushes to the default branch and
   on pull requests — `.github/workflows/ci.yml` says which runs where — so the last place every
@@ -146,9 +140,9 @@ does the public repository the release workflow reads it from.
 
 What this does **not** prove, and no dry run can. The one step of the release path that nothing
 has exercised is the second checkout itself: the PUBLIC control-plane repository, at the tag this
-client's own pin names, with no credential. That repository does not exist until it is published,
-and reading a local sibling at a branch is not that read — the ref, the host and the absence of a
-credential are all different. Nor does any of this prove that the index accepts the upload, that
+client's own pin names, with no credential. That read needs the repository and the tag to
+exist, which they did not when this was recorded, and reading a local sibling at a branch is not
+that read — the ref, the host and the absence of a credential are all different. Nor does any of this prove that the index accepts the upload, that
 the trusted-publishing relationship is configured on the index side, or that the `pypi`
 environment demands a reviewer. The first of the four is answered by the first dispatch in CI
 after the contract is published, the next two by the first real tag, and the last is a setting of
