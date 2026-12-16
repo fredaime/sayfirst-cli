@@ -209,12 +209,14 @@ be read, and for a directory that holds no bundle;
 like every read, they answer `3` or `4` when the plane refused them or could not
 be asked.
 
-One refusal is made by the client itself and still exits `3`. When `SUDO_USER` or
-`DOAS_USER` holds a name that is not UTF-8 or is longer than 256 bytes, `ask`
-refuses locally as `delegation_invalid` with `verified: false`, and nothing is
-sent. That is an exception to the rule that a problem the client creates itself is
-« could not ask » (`4`): the request can never be accepted, so retrying cannot
-help, and it matches the local refusal of `--correlation` and `--reason`. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
+One request is refused by the client before it is sent, and exits `3`. When
+`SUDO_USER` (or `DOAS_USER`, which is read only when `SUDO_USER` is empty or
+unset) holds a name that is not UTF-8 or is longer than 256 bytes, `ask` refuses
+locally as `delegation_invalid` with `verified: false`, and nothing is sent.
+Nothing was asked of the daemon, which is why it is not a « could not ask »
+(`4`) — but the request can never be accepted, so retrying cannot help, and it
+gets the exit `3` and the `delegation_invalid` code that a daemon gives a
+request it refuses. A misused invocation is `64`, and so is `sayfirst ask --help`: a help request is
 not an answer, and `0` is the code that means « go ahead ». A usage error is `2`
 everywhere, and an abbreviated option (`--cap` for `--capability`) is one.
 
@@ -321,9 +323,9 @@ GitHub's private reporting, never a public issue — [`LICENSE`](LICENSE),
 
 ## Status
 
-**0.2.0 is the first public release**, 2026-09-17. 0.4.0, published
-2026-12-16, is the latest one; 0.3.3 and the releases before it are on the index
-and receive no security fixes (see [`SECURITY.md`](SECURITY.md)).
+**0.2.0 is the first public release**, 2026-09-17. 0.4.0 is the
+latest one; 0.3.3 and the releases before it are on the index and receive no
+security fixes (see [`SECURITY.md`](SECURITY.md)).
 What is *not* here is named too, because a surface a reader assumes is an
 overclaim: `connect`, `profile`, `whoami`, `integrate` and `version` are in
 [`docs/PARTITION.md`](docs/PARTITION.md) and none of them exists here.

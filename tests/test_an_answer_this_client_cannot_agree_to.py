@@ -238,6 +238,7 @@ def test_a_privilege_tool_naming_what_no_delegation_holds_is_refused_by_name(
         code, stdout, stderr = run(*COMMANDS["ask"], "--socket", str(socket_path))
     assert code == exit_codes.EXIT_REFUSED, (stdout, stderr)
     assert "refused: delegation_invalid: delegation" in stderr, stderr
+    assert "verified: false" in stdout + stderr, (stdout, stderr)
     assert "Traceback" not in stderr
     assert "\udcff" not in stderr
     assert stub.decision_count == 0
