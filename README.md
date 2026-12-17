@@ -191,19 +191,22 @@ flowchart LR
 ## Security: audited, in the open
 
 A tool that governs agents has to survive an agent that turns against it. So
-SayFirst was audited on purpose. What the six advisories fixed is named here,
-and so are the limits that remain.
+SayFirst was attacked on purpose. What the six advisories fixed is named here,
+and so are the three most serious limits that are not fixed.
 
-**In December 2026 the maintainer ran a security audit of release 0.3.3 with
-Claude Mythos 5.2, under Anthropic's Cyber Verification Program (CVP).**
+**In December 2026 the maintainer ran an adversarial security audit of release
+0.3.3 with Claude Mythos 5.2, used under Anthropic's Cyber Verification
+Program (CVP).**
 
 | | |
 |---|---|
-| **Scope** | Both repositories and the ten packages of 0.3.3 as published on PyPI. |
+| **Scope** | Both repositories and the ten packages of 0.3.3 as published on PyPI, on seven axes: the daemon process and identity, the request surface, decision semantics, evidence, instrumentation, the clients and the human approval path, and the supply chain. |
+| **Adversary** | The one the audit took: a governed program that is hostile or has been manipulated — an agent hit by a prompt injection — and that still calls the boundary. |
+| **Method** | Read-only, in a sandbox. Every finding is anchored in the code, and the serious ones were reproduced against real daemons, in per-user mode and, for several, in system mode with separate accounts. |
 | **Result** | 38 findings, 3 of them high. |
 
 **What was done with it.** Release 0.4.0 is the first round of fixes. Six
-advisories are published:
+advisories are published, each with a CVE requested:
 
 | Advisory | What was wrong in 0.3.3 |
 |---|---|
@@ -219,14 +222,15 @@ advisories are published:
   reviewer read each batch adversarially and could refuse it. Several batches
   were refused more than once before they were accepted. Every arbitration was
   the maintainer's decision, and each fix ships with its regression tests. [`CHANGELOG.md`](https://github.com/fredaime/sayfirst-cli/blob/main/CHANGELOG.md) names every change.
-- **Not everything is fixed, and what is not is not hidden.** 0.4.0 does not
-  remove these limits of the design: a governed program can approve its own
+- **The three high findings are not fixed yet, and they are not hidden.** They
+  are limits of the design in this version: a governed program can approve its own
   suspension, a hostile program can forge the verdict of `instrument verify`,
   and a fabricated evidence bundle can pass the offline check.
   [Know the limits](#know-the-limits) and [`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md) state
   each of them. Separating the one who asks from the one who approves is
-  planned, with no date; no date is given for the other two. The audit report
-  is not published, and `CHANGELOG.md` names every fix as it ships.
+  planned, with no date; no date is given for the other two. Other findings
+  are open too: the report stays private until they are fixed, and
+  `CHANGELOG.md` names every fix as it ships.
 - **Releases can be verified.** Every file of 0.4.0 that this repository
   publishes on PyPI (`sayfirst-cli` and `sayfirst`, a wheel and a source
   distribution each) comes from GitHub Actions by trusted publishing, with no
