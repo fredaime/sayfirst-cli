@@ -8,7 +8,7 @@ declares; a release with no section fails the gate.
 
 - The README is reorganised. The quickstart comes first, with `uv tool install
   sayfirst` as the install. A new section states the security audit of 0.3.3,
-  what 0.4.0 fixed and what remains open. The page on the index changes with
+  what 0.4.0 fixed and its three most serious open limits. The page on the index changes with
   the next release.
 - The READMEs, the quickstart and a few lines of two other pages are brought
   to what 0.4.0 does; the quickstart is walked again from the index.

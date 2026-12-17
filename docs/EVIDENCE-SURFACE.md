@@ -87,8 +87,8 @@ means no context, and the coverage is honestly unknown »).
 2. **Transport and scenarios:** the three reads — `read_decision`,
    `read_evidence`, `export_evidence` — and `read_policy_status` were added to
    the transport wrapper and the binding client in the control plane
-   repository, generation negotiation and peer verification unchanged (0.4.0
-   speaks generation 2 only and negotiates nothing).
+   repository, generation negotiation and peer verification unchanged (the 0.4.0
+   client pins generation 2 and never falls back to generation 1).
 3. **`exports`:** `evidence export --scope S --from N [--to M] --out FILE`
    refuses to overwrite, saves the served bundle, then checks it locally with
    the contract's verifier — exit is the local check's 0/6/7. A bundle whose

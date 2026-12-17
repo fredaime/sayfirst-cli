@@ -16,7 +16,7 @@ from a policy file you can read. `sayfirst` is the command that does the asking.
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](https://github.com/fredaime/sayfirst-cli/blob/main/LICENSE)
 [![Python versions](https://img.shields.io/pypi/pyversions/sayfirst-cli.svg)](https://pypi.org/project/sayfirst-cli/)
 <br/>
-[![Security audit of 0.3.3: 38 findings, 6 advisories published](https://img.shields.io/badge/security%20audit-38%20findings%20%C2%B7%206%20advisories-2ea44f.svg)](#security-audited-in-the-open)
+[![Security audit of 0.3.3: 38 findings, 6 advisories published](https://img.shields.io/badge/audit%20of%200.3.3-38%20findings%20%C2%B7%206%20advisories-0366d6.svg)](#security-audited-in-the-open)
 
 [Quickstart](#quickstart) ·
 [How it works](#how-it-works) ·
@@ -53,7 +53,7 @@ it where a person can see it.
 | **A record, afterwards** | Every decision is kept, with a hash-chained record beside it that can be exported and checked offline for consistency. |
 | **Local by design** | One daemon, one Unix socket. No cloud account, no token, no open port, and no third-party runtime dependency. The kernel says who is asking. |
 | **Closed when in doubt** | When the control plane cannot be asked, a governed effect does not happen, and that is reported as « could not ask »: never as a denial, never as an allow. |
-| **Audited in the open** | A security audit of 0.3.3, with 38 findings: six advisories are published, 0.4.0 is its first round of fixes, and the limits that remain are stated. See [Security](#security-audited-in-the-open). |
+| **Audited in the open** | A security audit of 0.3.3, with 38 findings: six advisories are published, 0.4.0 is its first round of fixes, and its three most serious open limits are stated. See [Security](#security-audited-in-the-open). |
 
 ## Quickstart
 
@@ -120,7 +120,8 @@ $ sayfirst-daemon down        # stops the daemon `up` started, and only that one
 
 [`QUICKSTART.md`](https://github.com/fredaime/sayfirst-cli/blob/main/QUICKSTART.md) walks all of it — allow, deny, a suspension and
 a person's answer, the check, the chain read back and exported — and every
-command on that page was run, in that order, before it was written down.
+command on that page that shows an answer was run against 0.4.0 from PyPI, in
+that order, before it was written down.
 
 <details>
 <summary><b>Where things are, and what the index holds</b></summary>
@@ -138,7 +139,7 @@ which installs no code of its own and pins the rest at its own version;
 `sayfirst-cli`, the `sayfirst-contract` it speaks and the `sayfirst-boundary` a
 governed program holds its grants in; and the control plane's
 `sayfirst-control-plane` and `sayfirstd`. The first command installs all six
-and builds nothing. The index holds 0.4.0, and so does this tree. 0.4.0 speaks
+and builds nothing. The index holds 0.4.0, and so does this tree. The 0.4.0 client speaks
 contract generation 2 only and needs a daemon of 0.4.0 (a daemon of 0.3.3
 answers it « could not ask »). A checkout builds the same
 thing — the quickstart's first section gives the three lines.
@@ -203,7 +204,7 @@ Program (CVP).**
 | **Scope** | Both repositories and the ten packages of 0.3.3 as published on PyPI, on seven axes: the daemon process and identity, the request surface, decision semantics, evidence, instrumentation, the clients and the human approval path, and the supply chain. |
 | **Adversary** | The one the audit took: a governed program that is hostile or has been manipulated — an agent hit by a prompt injection — and that still calls the boundary. |
 | **Method** | Read-only, in a sandbox. Every finding is anchored in the code, and the serious ones were reproduced against real daemons, in per-user mode and, for several, in system mode with separate accounts. |
-| **Result** | 38 findings, 3 of them high. |
+| **Result** | 38 findings, 3 of them rated high by the audit. |
 
 **What was done with it.** Release 0.4.0 is the first round of fixes. Six
 advisories are published, each with a CVE requested:
@@ -222,7 +223,7 @@ advisories are published, each with a CVE requested:
   reviewer read each batch adversarially and could refuse it. Several batches
   were refused more than once before they were accepted. Every arbitration was
   the maintainer's decision, and each fix ships with its regression tests. [`CHANGELOG.md`](https://github.com/fredaime/sayfirst-cli/blob/main/CHANGELOG.md) names every change.
-- **The three high findings are not fixed yet, and they are not hidden.** They
+- **The three findings the audit rated high are not fixed yet, and they are not hidden.** They
   are limits of the design in this version: a governed program can approve its own
   suspension, a hostile program can forge the verdict of `instrument verify`,
   and a fabricated evidence bundle can pass the offline check.
@@ -246,8 +247,8 @@ advisories are published, each with a CVE requested:
   [GitHub's private vulnerability reporting](https://github.com/fredaime/sayfirst-cli/security/advisories/new),
   never in a public issue. [`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md) says how.
 
-The audit is the maintainer's own work. Anthropic has not reviewed, certified
-or endorsed SayFirst. An audit lowers risk; it does not prove that no
+The audit is the maintainer's own work. Anthropic has not reviewed, certified,
+endorsed or sponsored SayFirst, and the project is not affiliated with Anthropic. An audit lowers risk; it does not prove that no
 vulnerability is left.
 
 ## Know the limits
@@ -283,7 +284,7 @@ This section is the product's spine, not a footnote.
 - **`instrument run` can fail open, and that is why `verify` exists.** An effect
   the interposition does not reach runs unasked — a decision never taken, not a
   denial overridden. `verify` exits `6`, a finding of this client's own and not
-  a verdict of the plane, when an effect of a named kind was made with no
+  a verdict of the plane, when an effect of a named kind was attempted with no
   decision before it. It exits `7`, never `0`, when it could not conclude: for
   a path the run never walked (`not-exercised`), and for an effect that reached
   the world through an event the pack lists but does not interpose (`os.system`

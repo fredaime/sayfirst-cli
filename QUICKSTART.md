@@ -18,9 +18,9 @@ with `python3` and no `python`, in a shell with neither repository on any
 path. Paths are written the way they read under an ordinary account (`~`, `you`,
 and `/run/user/1000` for the runtime directory); a traceback is cut with `…`.
 Your identifiers, timestamps, sizes and hashes will differ; the shapes will
-not. Two things were not run: the commands of section 8 that name `/srv` show
-no answer, and neither does the command of section 1 that builds from
-checkouts, beyond the install it ends in.
+not. Two things were not run, and show no answer: the commands of section 8 that
+name `/srv`, and the builds from checkouts in section 1, of which only the
+install they end in is shown.
 
 ## What you need
 
@@ -34,9 +34,10 @@ checkouts, beyond the install it ends in.
   the socket's directory, or any directory on the way to it, can be written
   by a group or by others and is not sticky (`socket_directory_unprotected`,
   exit `78`), and `up` refuses a `~/.sayfirst/quickstart` that other accounts
-  can reach (« make it private with: chmod 700 … », exit `78`); a daemon
-  started by `serve` likewise refuses a policy directory that a group can write
-  (`policy_unavailable_at_start … exposed: group_write`). Each says so instead
+  can reach (« make it private with: chmod 700 … », exit `78`); and the daemon,
+  started by `up` or by `serve`, refuses a policy directory, or a directory
+  above it, that a group can write (`policy_unavailable_at_start … exposed:
+  group_write`, exit `78`). Each says so instead
   of starting.
 
 ## 1. Install
@@ -62,8 +63,8 @@ it brings the other five, at its own version, and builds nothing. The answers
 above are those of `uv tool install sayfirst==0.4.0`, which names the version
 this page was run against.
 
-**Coming from the three-package install.** Before 0.3.3 the same three commands
-were installed as one tool, `sayfirst-cli`, with `uv tool install sayfirst-cli
+**Coming from the three-package install.** Earlier pages, those of 0.3.3 and
+0.4.0 included, installed the same three commands as one tool, `sayfirst-cli`, with `uv tool install sayfirst-cli
 --with-executables-from sayfirst-control-plane --with-executables-from
 sayfirstd`. If that tool is installed, `uv` refuses to write a command another
 tool already owns:

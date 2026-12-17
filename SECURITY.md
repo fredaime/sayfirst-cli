@@ -56,10 +56,12 @@ named in `docs/PARTITION.md` and none of them exists in this distribution.
 `instrument run` interposes on named effects; an effect it does not reach runs
 unasked, which is not a denial overridden but a decision never taken. That is
 why `instrument verify` is a separate act rather than a promise made by `run`:
-it re-runs the program under the interpreter's own audit hook, and an effect no
-decision preceded is reported as this client's own finding — exit `6` — never as
-a verdict the plane gave. A check that could not conclude answers `7`. Neither
-answer is ever `0`.
+it re-runs the program under the interpreter's own audit hook, and an effect of
+a named kind attempted with no decision before it is reported as this client's
+own finding — exit `6` — never as a verdict the plane gave. It answers `7` when
+it could not conclude: for a path the run never walked, and for an effect that
+reached the world through an event the pack lists but does not interpose, which
+it counts as `unjudged` and lets through. Neither answer is ever `0`.
 
 ## Identity, and the absence of credentials
 

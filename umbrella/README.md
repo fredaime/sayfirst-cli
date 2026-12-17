@@ -16,7 +16,7 @@ complete.**
 [![PyPI - sayfirst-control-plane](https://img.shields.io/pypi/v/sayfirst-control-plane.svg?label=PyPI%20sayfirst-control-plane)](https://pypi.org/project/sayfirst-control-plane/)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](https://github.com/fredaime/sayfirst-cli/blob/main/LICENSE)
 <br/>
-[![Security audit of 0.3.3: 38 findings, 6 advisories published](https://img.shields.io/badge/security%20audit-38%20findings%20%C2%B7%206%20advisories-2ea44f.svg)](https://github.com/fredaime/sayfirst-cli#security-audited-in-the-open)
+[![Security audit of 0.3.3: 38 findings, 6 advisories published](https://img.shields.io/badge/audit%20of%200.3.3-38%20findings%20%C2%B7%206%20advisories-0366d6.svg)](https://github.com/fredaime/sayfirst-cli#security-audited-in-the-open)
 
 **Links:** [`sayfirst-cli` on GitHub](https://github.com/fredaime/sayfirst-cli) ·
 [`sayfirst-cli` on PyPI](https://pypi.org/project/sayfirst-cli/) ·
@@ -75,7 +75,7 @@ policy and evidence are kept under ~/.sayfirst/quickstart
 ```
 
 The client's [`QUICKSTART.md`](https://github.com/fredaime/sayfirst-cli/blob/main/QUICKSTART.md)
-walks all of it from the second command on: an allow, a denial, a suspension
+walks all of it, from this install on: an allow, a denial, a suspension
 and a person's answer, the check, and the evidence read back and exported. Each
 command is documented where it is declared.
 
@@ -85,7 +85,7 @@ command is documented where it is declared.
   over a Unix socket, and gets **allow**, **deny** or **suspend until
   approved**, from a policy file a person can read. No cloud account, no token,
   no open port.
-- **When the daemon cannot be asked, the effect does not happen**, and that is
+- **When the daemon cannot be asked, a governed effect does not happen**, and that is
   reported as « could not ask » (exit `4`), never as a denial and never as an
   allow.
 - **A person can end a wait.** `sayfirst approvals approve` or `reject` ends a
@@ -101,10 +101,11 @@ before you rely on it.
 
 In December 2026 the maintainer ran a security audit of release 0.3.3 with
 Claude Mythos 5.2, under Anthropic's Cyber Verification Program (CVP). It
-found 38 findings, 3 of them high, and six advisories are published. Release
-0.4.0 is the first round of fixes. Anthropic has not reviewed, certified or
-endorsed SayFirst. The advisories, what 0.4.0 fixed and the limits that remain
-are on the
+found 38 findings, 3 of them rated high, and six advisories are published.
+Release 0.4.0 is the first round of fixes. The audit is the maintainer's own
+work: Anthropic has not reviewed, certified, endorsed or sponsored SayFirst,
+and the project is not affiliated with Anthropic. The advisories, what 0.4.0
+fixed and the three most serious limits still open are on the
 [client's page](https://github.com/fredaime/sayfirst-cli#security-audited-in-the-open)
 and in its
 [`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md).
@@ -114,8 +115,8 @@ and in its
 - **Not the client alone.** A program that only asks, reads and verifies needs
   `sayfirst-cli`, which brings the contract and the boundary and never the
   daemon. This distribution brings the daemon on purpose.
-- **Not a place where anything is decided or documented.** Every sentence
-  about what the product does, and does not do, is on the pages of the
+- **Not where the details live.** This page summarises; what the product
+  does, and does not do, is documented in full on the pages of the
   distributions above.
 
 ## Coming from the three-package install
