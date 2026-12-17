@@ -18,9 +18,8 @@ with `python3` and no `python`, in a shell with neither repository on any
 path. Paths are written the way they read under an ordinary account (`~`, `you`,
 and `/run/user/1000` for the runtime directory); a traceback is cut with `…`.
 Your identifiers, timestamps, sizes and hashes will differ; the shapes will
-not. Two things were not run, and show no answer: the commands of section 8 that
-name `/srv`, and the builds from checkouts in section 1, of which only the
-install they end in is shown.
+not. Two sets of commands were not run and show no answer: those of section 8 that
+name `/srv`, and the three from-checkouts lines of section 1.
 
 ## What you need
 
@@ -36,7 +35,7 @@ install they end in is shown.
   exit `78`), and `up` refuses a `~/.sayfirst/quickstart` that other accounts
   can reach (« make it private with: chmod 700 … », exit `78`); and the daemon,
   started by `up` or by `serve`, refuses a policy directory, or a directory
-  above it, that a group can write (`policy_unavailable_at_start … exposed:
+  above it, that a group can write and that is not sticky (`policy_unavailable_at_start … exposed:
   group_write`, exit `78`). Each says so instead
   of starting.
 

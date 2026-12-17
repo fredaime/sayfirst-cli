@@ -121,8 +121,8 @@ and in its
 
 ## Coming from the three-package install
 
-Before this distribution existed, the same three commands were installed as
-one tool named `sayfirst-cli`. `uv` refuses to write a command another tool
+Earlier quickstart pages, those of 0.3.3 and 0.4.0 included, installed the same
+three commands as one tool named `sayfirst-cli`. `uv` refuses to write a command another tool
 already owns, so stop the quickstart daemon, if `up` started one, and remove
 the tool first. If the three commands were installed as three tools instead,
 all three have to go, and the second line is
