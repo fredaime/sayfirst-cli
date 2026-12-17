@@ -1,31 +1,41 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-# SayFirst (`sayfirst`) — ask before you act
+<div align="center">
 
-**SayFirst is open-source runtime governance for AI agents: a local control
-plane a program asks before an effect, an approval for what waits (which a
-governed program can give itself in every deployment this version provides), and
+# SayFirst (`sayfirst`)
+
+### Ask before you act.
+
+**Open-source runtime governance for AI agents: a local control plane a
+program asks before an effect, an approval for what waits (which a governed
+program can give itself in every deployment this version provides), and
 evidence that an offline check finds consistent with itself, not authentic or
 complete.**
 
 [![PyPI - sayfirst](https://img.shields.io/pypi/v/sayfirst.svg?label=PyPI%20sayfirst)](https://pypi.org/project/sayfirst/)
 [![PyPI - sayfirst-cli](https://img.shields.io/pypi/v/sayfirst-cli.svg?label=PyPI%20sayfirst-cli)](https://pypi.org/project/sayfirst-cli/)
 [![PyPI - sayfirst-control-plane](https://img.shields.io/pypi/v/sayfirst-control-plane.svg?label=PyPI%20sayfirst-control-plane)](https://pypi.org/project/sayfirst-control-plane/)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](https://github.com/fredaime/sayfirst-cli/blob/main/LICENSE)
+<br/>
+[![Security audit of 0.3.3: 38 findings, 6 advisories published](https://img.shields.io/badge/security%20audit-38%20findings%20%C2%B7%206%20advisories-2ea44f.svg)](https://github.com/fredaime/sayfirst-cli#security-audited-in-the-open)
 
 **Links:** [`sayfirst-cli` on GitHub](https://github.com/fredaime/sayfirst-cli) ·
 [`sayfirst-cli` on PyPI](https://pypi.org/project/sayfirst-cli/) ·
 [control plane on GitHub](https://github.com/fredaime/sayfirst-control-plane) ·
 [control plane on PyPI](https://pypi.org/project/sayfirst-control-plane/)
 
-This distribution is the product, installed whole. It installs no code of its
-own: it depends on the three distributions that carry the three commands, each
-at this same version, and names those commands so that one install exposes
-them.
+</div>
+
+## One line, the whole product
 
 ```console
 $ uv tool install sayfirst
-$ sayfirst-daemon up --quickstart
-$ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
 ```
+
+This distribution is the product, installed whole. It installs no code of its
+own: it depends on the three distributions that carry the three commands, each
+at this same version, and names those commands so that one install exposes
+them. The one line brings six distributions and three commands, and builds
+nothing:
 
 | Command | What it is | The distribution that owns it |
 |---|---|---|
@@ -33,10 +43,71 @@ $ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
 | `sayfirst-daemon` | the control plane's daemon: `serve`, `up --quickstart`, `down` | `sayfirst-control-plane` |
 | `sayfirstd` | the daemon's operator surface: `status`, `whoami`, `plugins`, `conformance` | `sayfirstd` |
 
+You need [uv](https://docs.astral.sh/uv/) and Python 3.12 to 3.14, on Linux or
+macOS.
+
+## Three commands to a governed program
+
+```console
+$ uv tool install sayfirst
+$ sayfirst-daemon up --quickstart
+$ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
+```
+
+The second command writes a readable starter policy and a per-user
+configuration under `~/.sayfirst/quickstart/` if they are not there, starts the
+real daemon in the background, and says « ready » only once that daemon has
+answered. The third runs a program you already have, under the `python3` you
+named, with every process it starts through `subprocess` asked about first. The
+policy is a file you edit, and the daemon reads it when it decides, so changing
+one word, `allow` to `deny`, changes the next answer without a restart.
+
+```console
+$ sayfirst-daemon up --quickstart
+SayFirst Control Plane ready
+mode: per_user
+…
+$ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
+hello
+$ sayfirst-daemon down
+SayFirst Control Plane stopped (pid …)
+policy and evidence are kept under ~/.sayfirst/quickstart
+```
+
 The client's [`QUICKSTART.md`](https://github.com/fredaime/sayfirst-cli/blob/main/QUICKSTART.md)
-walks all of it from the second command on; its first command is the
-three-package install that this distribution replaces. Each command is
-documented where it is declared.
+walks all of it from the second command on: an allow, a denial, a suspension
+and a person's answer, the check, and the evidence read back and exported. Each
+command is documented where it is declared.
+
+## What the product does
+
+- **Before an effect, it asks.** A program puts one question to a local daemon
+  over a Unix socket, and gets **allow**, **deny** or **suspend until
+  approved**, from a policy file a person can read. No cloud account, no token,
+  no open port.
+- **When the daemon cannot be asked, the effect does not happen**, and that is
+  reported as « could not ask » (exit `4`), never as a denial and never as an
+  allow.
+- **A person can end a wait.** `sayfirst approvals approve` or `reject` ends a
+  suspension once.
+- **Every decision leaves a record**, and `sayfirst evidence export` saves a
+  bundle that anyone can check offline, with the contract alone.
+
+SayFirst is not a sandbox: it governs a program that calls it. Read
+[what it does not establish](https://github.com/fredaime/sayfirst-cli#know-the-limits)
+before you rely on it.
+
+## Security
+
+In December 2026 the maintainer ran a security audit of release 0.3.3 with
+Claude Mythos 5.2, under Anthropic's Cyber Verification Program (CVP). It
+found 38 findings, 3 of them high, and six advisories are published. Release
+0.4.0 is the first round of fixes. Anthropic has not reviewed, certified or
+endorsed SayFirst. The advisories, what 0.4.0 fixed and the limits that remain
+are on the
+[client's page](https://github.com/fredaime/sayfirst-cli#security-audited-in-the-open)
+and in its
+[`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md).
 
 ## What it is not
 
@@ -60,6 +131,14 @@ all three have to go, and the second line is
 $ sayfirst-daemon down
 $ uv tool uninstall sayfirst-cli
 $ uv tool install sayfirst
+```
+
+Otherwise `uv` refuses to write the three commands:
+
+```console
+$ uv tool install sayfirst
+…
+error: Executables already exist: sayfirst, sayfirst-daemon, sayfirstd (use `--force` to overwrite)
 ```
 
 None of these lines removes the policy, the configuration or the evidence

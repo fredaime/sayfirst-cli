@@ -16,8 +16,7 @@ from a policy file you can read. `sayfirst` is the command that does the asking.
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](https://github.com/fredaime/sayfirst-cli/blob/main/LICENSE)
 [![Python versions](https://img.shields.io/pypi/pyversions/sayfirst-cli.svg)](https://pypi.org/project/sayfirst-cli/)
 <br/>
-[![Audited with Mythos 5.2 under Anthropic's Cyber Verification Program](https://img.shields.io/badge/audited%20with-Mythos%205.2%20%C2%B7%20Anthropic%20CVP-6f42c1.svg)](#security-audited-in-the-open)
-[![Advisories: 6 published](https://img.shields.io/badge/advisories-6%20published-2ea44f.svg)](#security-audited-in-the-open)
+[![Security audit of 0.3.3: 38 findings, 6 advisories published](https://img.shields.io/badge/security%20audit-38%20findings%20%C2%B7%206%20advisories-2ea44f.svg)](#security-audited-in-the-open)
 
 [Quickstart](#quickstart) ·
 [How it works](#how-it-works) ·
@@ -54,7 +53,7 @@ it where a person can see it.
 | **A record, afterwards** | Every decision is kept, with a hash-chained record beside it that can be exported and checked offline for consistency. |
 | **Local by design** | One daemon, one Unix socket. No cloud account, no token, no open port, and no third-party runtime dependency. The kernel says who is asking. |
 | **Closed when in doubt** | When the control plane cannot be asked, a governed effect does not happen, and that is reported as « could not ask »: never as a denial, never as an allow. |
-| **Audited in the open** | An adversarial security audit of 0.3.3: its first fixes and six advisories are published, and its three high findings are stated as limits. See [Security](#security-audited-in-the-open). |
+| **Audited in the open** | A security audit of 0.3.3, with 38 findings: six advisories are published, 0.4.0 is its first round of fixes, and the limits that remain are stated. See [Security](#security-audited-in-the-open). |
 
 ## Quickstart
 
@@ -90,7 +89,7 @@ hello
 ```
 
 **The policy is a file you edit**: `~/.sayfirst/quickstart/policy.toml`. This is
-the first rule the quickstart writes:
+the first rule the quickstart writes, for your own account (here `alice`):
 
 ```toml
 [[rule]]
@@ -119,7 +118,7 @@ $ sayfirst instrument verify --pack subprocess --scope local -- python3 my_agent
 $ sayfirst-daemon down        # stops the daemon `up` started, and only that one
 ```
 
-[`QUICKSTART.md`](QUICKSTART.md) walks all of it — allow, deny, a suspension and
+[`QUICKSTART.md`](https://github.com/fredaime/sayfirst-cli/blob/main/QUICKSTART.md) walks all of it — allow, deny, a suspension and
 a person's answer, the check, the chain read back and exported — and every
 command on that page was run, in that order, before it was written down.
 
@@ -192,22 +191,19 @@ flowchart LR
 ## Security: audited, in the open
 
 A tool that governs agents has to survive an agent that turns against it. So
-SayFirst was attacked on purpose. What the six advisories fixed is named here,
-and so are the three most serious limits that are not fixed.
+SayFirst was audited on purpose. What the six advisories fixed is named here,
+and so are the limits that remain.
 
-**In December 2026 the maintainer ran an adversarial security audit of release
-0.3.3 with Mythos 5.2, Anthropic's model, used with verified access under
-Anthropic's Cyber Verification Program (CVP).**
+**In December 2026 the maintainer ran a security audit of release 0.3.3 with
+Claude Mythos 5.2, under Anthropic's Cyber Verification Program (CVP).**
 
 | | |
 |---|---|
-| **Scope** | Both repositories and the ten packages of 0.3.3 as published on PyPI, on seven axes: the daemon process and identity, the request surface, decision semantics, evidence, instrumentation, the clients and the human approval path, and the supply chain. |
-| **Adversary** | The one the audit took: a governed program that is hostile or has been manipulated — an agent hit by a prompt injection — and that still calls the boundary. |
-| **Method** | Read-only, in a sandbox. Every finding is anchored in the code, and the serious ones were reproduced against real daemons, in per-user mode and, for several, in system mode with separate accounts. |
+| **Scope** | Both repositories and the ten packages of 0.3.3 as published on PyPI. |
 | **Result** | 38 findings, 3 of them high. |
 
 **What was done with it.** Release 0.4.0 is the first round of fixes. Six
-advisories are published, each with a CVE requested:
+advisories are published:
 
 | Advisory | What was wrong in 0.3.3 |
 |---|---|
@@ -222,19 +218,20 @@ advisories are published, each with a CVE requested:
   written by AI agents under the maintainer's direction, and a separate AI
   reviewer read each batch adversarially and could refuse it. Several batches
   were refused more than once before they were accepted. Every arbitration was
-  the maintainer's decision, and each fix ships with its regression tests. [`CHANGELOG.md`](CHANGELOG.md) names every change.
-- **The three high findings are not fixed yet, and they are not hidden.** They
-  are limits of the design in this version: a governed program can approve its
-  own suspension, a hostile program can forge the verdict of `instrument
-  verify`, and a fabricated evidence bundle can pass the offline check.
-  [Know the limits](#know-the-limits) and [`SECURITY.md`](SECURITY.md) state
+  the maintainer's decision, and each fix ships with its regression tests. [`CHANGELOG.md`](https://github.com/fredaime/sayfirst-cli/blob/main/CHANGELOG.md) names every change.
+- **Not everything is fixed, and what is not is not hidden.** 0.4.0 does not
+  remove these limits of the design: a governed program can approve its own
+  suspension, a hostile program can forge the verdict of `instrument verify`,
+  and a fabricated evidence bundle can pass the offline check.
+  [Know the limits](#know-the-limits) and [`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md) state
   each of them. Separating the one who asks from the one who approves is
-  planned, with no date; no date is given for the other two. Other findings
-  are open too: the report stays private until they are fixed, and
-  `CHANGELOG.md` names every fix as it ships.
-- **Releases can be verified.** Every file of 0.4.0 on PyPI is published from
-  GitHub Actions by trusted publishing, with no long-lived token, and carries a
-  signed attestation of the repository that built it:
+  planned, with no date; no date is given for the other two. The audit report
+  is not published, and `CHANGELOG.md` names every fix as it ships.
+- **Releases can be verified.** Every file of 0.4.0 that this repository
+  publishes on PyPI (`sayfirst-cli` and `sayfirst`, a wheel and a source
+  distribution each) comes from GitHub Actions by trusted publishing, with no
+  long-lived token, and carries a signed attestation of the workflow that built
+  it:
 
   ```console
   $ uvx pypi-attestations verify pypi --repository https://github.com/fredaime/sayfirst-cli pypi:sayfirst_cli-0.4.0-py3-none-any.whl
@@ -243,7 +240,7 @@ advisories are published, each with a CVE requested:
 
 - **Found something?** Report it through
   [GitHub's private vulnerability reporting](https://github.com/fredaime/sayfirst-cli/security/advisories/new),
-  never in a public issue. [`SECURITY.md`](SECURITY.md) says how.
+  never in a public issue. [`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md) says how.
 
 The audit is the maintainer's own work. Anthropic has not reviewed, certified
 or endorsed SayFirst. An audit lowers risk; it does not prove that no
@@ -262,14 +259,15 @@ This section is the product's spine, not a footnote.
   computes a second one.
 - **Nothing here confines anything.** A program that does not call the boundary
   is not governed; pair the system with operating-system sandboxing for code you
-  do not trust ([`SECURITY.md`](SECURITY.md)).
+  do not trust ([`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md)).
 - **`instrument verify` vouches for a cooperative program only.** A hostile
   program can forge its verdict, so `governed` is not proof about a program you
   do not trust.
 - **`confirmed` is not « authentic » and not « complete ».** An offline check of
   a bundle (`evidence audit --file`, `exports`) uses no key and no signature: it
   says the bundle is consistent with itself, and a fabricated bundle can be
-  `confirmed` with `coverage: complete`. Output and exit codes are unchanged.
+  `confirmed` with `coverage: complete`, and entries removed from the end of a
+  chain are not noticed.
 - **Per-user mode is not a person in the loop against a hostile program.** The
   program shares the daemon's user id, so it can edit its policy and approve its
   own suspensions; no deployment this version provides prevents the latter.
@@ -280,8 +278,13 @@ This section is the product's spine, not a footnote.
   right wait rests on reading that digest.
 - **`instrument run` can fail open, and that is why `verify` exists.** An effect
   the interposition does not reach runs unasked — a decision never taken, not a
-  denial overridden. `verify` reports it as this client's own finding, `6`, and
-  `7` for a path the run never walked.
+  denial overridden. `verify` exits `6`, a finding of this client's own and not
+  a verdict of the plane, when an effect of a named kind was made with no
+  decision before it. It exits `7`, never `0`, when it could not conclude: for
+  a path the run never walked (`not-exercised`), and for an effect that reached
+  the world through an event the pack lists but does not interpose (`os.system`
+  under the `subprocess` pack, say), which it counts as `unjudged` and lets
+  through. A call that reaches the world with no such event is neither interposed nor counted.
 - **A gate can come back *reduced*.** Where the contract cannot be built, the
   gate names, counts and prints every check it did not run, and exits `75`. A
   reduced run is not a pass and never renders as one.
@@ -311,7 +314,7 @@ it;
 saying so. `sayfirst packs list` prints the packs this
 distribution ships — `database`, `http-client`, `subprocess` — each of which
 `--pack` takes by that name, while a pack of your own is a directory spelled
-with a separator, `--pack ./own-pack` ([`docs/PACKS.md`](docs/PACKS.md)). A program whose effects are
+with a separator, `--pack ./own-pack` ([`docs/PACKS.md`](https://github.com/fredaime/sayfirst-cli/blob/main/docs/PACKS.md)). A program whose effects are
 not library calls composes the boundary by hand from `sayfirst-boundary`.
 
 **Afterwards, it reads and verifies.** `sayfirst trace` reads back one decision
@@ -322,7 +325,7 @@ verdict beside a local check and names a finding wherever the two disagree,
 `export` saves a bundle and `exports` re-verifies every one in a directory. Each
 read *from the daemon* names its scope (`--scope`); the two offline checks name
 a path and refuse `--scope`, because the file says which scope it holds
-([`docs/EVIDENCE-SURFACE.md`](docs/EVIDENCE-SURFACE.md)).
+([`docs/EVIDENCE-SURFACE.md`](https://github.com/fredaime/sayfirst-cli/blob/main/docs/EVIDENCE-SURFACE.md)).
 
 **And a person ends a wait.** `sayfirst approvals show` reads where a suspended
 request stands: what it waits on (the capability, the scope, who asked, the rule
@@ -388,10 +391,10 @@ surface that inspects its own daemon, `sayfirstd` — today `status`, `whoami`,
 `plugins list` and `conformance replay`. `trace`, `explain` and
 `evidence {audit,history,exports,export}` are this client's: they read the
 decisions and evidence the plane supplied.
-[`docs/PARTITION.md`](docs/PARTITION.md) says it command by command, and names
+[`docs/PARTITION.md`](https://github.com/fredaime/sayfirst-cli/blob/main/docs/PARTITION.md) says it command by command, and names
 the questions it does not close.
 
-**What arrived by copy: nothing.** [`docs/PROVENANCE.md`](docs/PROVENANCE.md)
+**What arrived by copy: nothing.** [`docs/PROVENANCE.md`](https://github.com/fredaime/sayfirst-cli/blob/main/docs/PROVENANCE.md)
 carries an empty table and says why that is the answer rather than an omission:
 the transport this client speaks — a Unix socket, the identity read from the
 peer credential the kernel reports — exists in no other tree to copy.
@@ -432,26 +435,26 @@ binds this repository too, adopted **by pointer, never by copy, because a copy
 drifts** (article 0); that repository also carries the project's
 [`CONTRIBUTING.md`](https://github.com/fredaime/sayfirst-control-plane/blob/main/CONTRIBUTING.md),
 its [`GOVERNANCE.md`](https://github.com/fredaime/sayfirst-control-plane/blob/main/GOVERNANCE.md)
-and the one marks policy, which [`TRADEMARKS.md`](TRADEMARKS.md) points at rather
-than copies. Here: [`SECURITY.md`](SECURITY.md) — report a vulnerability through
-GitHub's private reporting, never a public issue — [`LICENSE`](LICENSE),
-[`NOTICE`](NOTICE) and [`CHANGELOG.md`](CHANGELOG.md).
+and the one marks policy, which [`TRADEMARKS.md`](https://github.com/fredaime/sayfirst-cli/blob/main/TRADEMARKS.md) points at rather
+than copies. Here: [`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md) — report a vulnerability through
+GitHub's private reporting, never a public issue — [`LICENSE`](https://github.com/fredaime/sayfirst-cli/blob/main/LICENSE),
+[`NOTICE`](https://github.com/fredaime/sayfirst-cli/blob/main/NOTICE) and [`CHANGELOG.md`](https://github.com/fredaime/sayfirst-cli/blob/main/CHANGELOG.md).
 
 ## Status
 
 **0.2.0 is the first public release**, 2026-09-17. 0.4.0 is the
 latest one, and the first after the security audit; 0.3.3 and the releases
 before it are on the index and receive no security fixes (see
-[`SECURITY.md`](SECURITY.md)).
+[`SECURITY.md`](https://github.com/fredaime/sayfirst-cli/blob/main/SECURITY.md)).
 What is *not* here is named too, because a surface a reader assumes is an
 overclaim: `connect`, `profile`, `whoami`, `integrate` and `version` are in
-[`docs/PARTITION.md`](docs/PARTITION.md) and none of them exists here.
+[`docs/PARTITION.md`](https://github.com/fredaime/sayfirst-cli/blob/main/docs/PARTITION.md) and none of them exists here.
 
 Next, and only what a document in this tree already says: the `evidence` grade of
 article 7, which the control plane must reach first; the open questions of the
 partition, including which side answers `whoami`; and `instrument apply`, which
 keeps the name of the committed code modification and refuses until that mode
-exists. [`CHANGELOG.md`](CHANGELOG.md) names each one as it lands.
+exists. [`CHANGELOG.md`](https://github.com/fredaime/sayfirst-cli/blob/main/CHANGELOG.md) names each one as it lands.
 
 <div align="center">
 

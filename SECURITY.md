@@ -80,6 +80,7 @@ What replaces them is the socket's permissions and the connection's verification
 
 ```console
 verified: true (server_uid 1000, expected 1000)
+…
 ```
 
 A connection it could not verify is reported as unverified rather than silently
@@ -92,6 +93,7 @@ closed (article 1). When the daemon cannot be reached at all, that is **not** a
 fourth outcome and must never be rendered as one:
 
 ```console
+…
 could not ask: unreachable: [Errno 2] No such file or directory
 retryable: true
 $ echo $?

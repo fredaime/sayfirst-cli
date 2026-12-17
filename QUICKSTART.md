@@ -5,27 +5,22 @@ Three commands take a machine from nothing to a real control plane governing a
 Python program you already have:
 
 ```console
-$ uv tool install sayfirst-cli --with-executables-from sayfirst-control-plane --with-executables-from sayfirstd
+$ uv tool install sayfirst
 $ sayfirst-daemon up --quickstart
 $ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
 ```
 
-Everything on this page was run, in this order, before it was written down: the
-commands are pasted from a run, and so are their answers. The walk recorded for
-0.3.3 installed it with the first command from wheels built from the two
-release trees, given `--no-index` (it ran before 0.3.3 reached the index;
-« From checkouts instead » below is that install), on a PATH with `python3` and
-no `python`, in a shell with neither repository on any path, under a home
-directory made for it. It answered in the same shapes as the walk whose answers
-are printed here, which is an earlier release's. For 0.4.0 the install of section 1 and `sayfirstd status` were run again the
-same way, from wheels built locally from the two 0.4.0 trees, before 0.4.0 was
-on the index; their answers below are that run's, and the install has not been
-walked again from the index itself. Section 4's suspension, `approvals show`,
-`approvals approve` and the run that follows were walked again on this tree's
-0.4.0 and answered in the shapes printed there; the rest of the page has not
-been walked again on 0.4.0. Paths are written the way they read under an ordinary
-account (`~`, and `/run/user/1000` for the runtime directory). Your
-identifiers, timestamps, sizes and hashes will differ; the shapes will not.
+Everything on this page was run against 0.4.0 as it is published on PyPI
+(2026-12-16), in this order, before it was written down: the commands are
+pasted from that run, and so are their answers. The run installed it with
+`uv tool install sayfirst==0.4.0`, in a home directory made for it, on a PATH
+with `python3` and no `python`, in a shell with neither repository on any
+path. Paths are written the way they read under an ordinary account (`~`, `you`,
+and `/run/user/1000` for the runtime directory); a traceback is cut with `…`.
+Your identifiers, timestamps, sizes and hashes will differ; the shapes will
+not. Two things were not run: the commands of section 8 that name `/srv` show
+no answer, and neither does the command of section 1 that builds from
+checkouts, beyond the install it ends in.
 
 ## What you need
 
@@ -34,37 +29,64 @@ identifiers, timestamps, sizes and hashes will differ; the shapes will not.
 - Python 3.12, 3.13 or 3.14 as `python3` on your PATH (Linux distributions
   and macOS name it that; inside an activated virtual environment `python`
   works too), and [`uv`](https://docs.astral.sh/uv/). The walk used
-  uv 0.12.
+  uv 0.12 and Python 3.14.
 - A home directory that only you can write. The daemon refuses to start if
   the socket's directory, or any directory on the way to it, can be written
-  by a group or by others and is not sticky (`socket_directory_unprotected`),
-  and likewise for the policy's directory and those above it
-  (`policy_unavailable_at_start … exposed: group_write`); either way it says
-  so instead of starting.
+  by a group or by others and is not sticky (`socket_directory_unprotected`,
+  exit `78`), and `up` refuses a `~/.sayfirst/quickstart` that other accounts
+  can reach (« make it private with: chmod 700 … », exit `78`); a daemon
+  started by `serve` likewise refuses a policy directory that a group can write
+  (`policy_unavailable_at_start … exposed: group_write`). Each says so instead
+  of starting.
 
 ## 1. Install
 
 ```console
-$ uv tool install sayfirst-cli --with-executables-from sayfirst-control-plane --with-executables-from sayfirstd
-Resolved 5 packages in 14ms
-Prepared 5 packages in 67ms
-Installed 5 packages in 8ms
+$ uv tool install sayfirst
+Resolved 6 packages in 449ms
+Prepared 6 packages in 33ms
+Installed 6 packages in 3ms
+ + sayfirst==0.4.0
  + sayfirst-boundary==0.4.0
  + sayfirst-cli==0.4.0
  + sayfirst-contract==0.4.0
  + sayfirst-control-plane==0.4.0
  + sayfirstd==0.4.0
-Installed 1 executable from `sayfirst-control-plane`: sayfirst-daemon
-Installed 1 executable from `sayfirstd`: sayfirstd
-Installed 1 executable: sayfirst
+Installed 3 executables: sayfirst, sayfirst-daemon, sayfirstd
 ```
 
 One environment, three commands: `sayfirst` is the client you type, the daemon
 is `sayfirst-daemon`, and `sayfirstd` is the daemon's operator surface
-(`status`, `whoami`). `uv tool install` takes one package, which is why the
-other two ride on `--with-executables-from`; three separate `uv tool install`
-lines, or `pip install sayfirst-cli sayfirst-control-plane sayfirstd` in an
-environment of your own, install the same thing.
+(`status`, `whoami`). The `sayfirst` distribution installs no code of its own;
+it brings the other five, at its own version, and builds nothing. The answers
+above are those of `uv tool install sayfirst==0.4.0`, which names the version
+this page was run against.
+
+**Coming from the three-package install.** Before 0.3.3 the same three commands
+were installed as one tool, `sayfirst-cli`, with `uv tool install sayfirst-cli
+--with-executables-from sayfirst-control-plane --with-executables-from
+sayfirstd`. If that tool is installed, `uv` refuses to write a command another
+tool already owns:
+
+```console
+$ uv tool install sayfirst
+…
+error: Executables already exist: sayfirst, sayfirst-daemon, sayfirstd (use `--force` to overwrite)
+```
+
+Stop the daemon the old tool started, remove the old tool, and install again.
+The policy, the configuration and the evidence under `~/.sayfirst/quickstart`
+are kept:
+
+```console
+$ sayfirst-daemon down
+SayFirst Control Plane not running
+$ uv tool uninstall sayfirst-cli
+Uninstalled 3 executables: sayfirst, sayfirst-daemon, sayfirstd
+$ uv tool install sayfirst
+…
+Installed 3 executables: sayfirst, sayfirst-daemon, sayfirstd
+```
 
 **From checkouts instead.** A contributor installs the same thing from the two
 repositories' trees,
@@ -74,8 +96,8 @@ with nothing fetched.
 
 ```console
 $ (cd /path/to/sayfirst-control-plane && uv build --all-packages --wheel --out-dir ~/wheels)
-$ (cd /path/to/sayfirst-cli && uv build --wheel --out-dir ~/wheels)
-$ uv tool install --no-index --find-links ~/wheels sayfirst-cli --with-executables-from sayfirst-control-plane --with-executables-from sayfirstd
+$ (cd /path/to/sayfirst-cli && uv build --wheel --out-dir ~/wheels && uv build --wheel umbrella --out-dir ~/wheels)
+$ uv tool install --no-index --find-links ~/wheels sayfirst
 ```
 
 `--no-index` keeps the install to the wheels you built: the index carries the
@@ -96,7 +118,7 @@ grade re-evaluation interval: 30 seconds
 privacy provider: none (captured content is recorded as given)
 evidence emission: delivering
 log: ~/.sayfirst/quickstart/daemon.log
-pid: 741184
+pid: 3606755
 wrote: ~/.sayfirst/quickstart/policy.toml
 wrote: ~/.sayfirst/quickstart/daemon.toml
 stop: sayfirst-daemon down
@@ -118,14 +140,14 @@ Everything lives in one private directory (`0700`, files `0600`):
 ```console
 $ ls -la ~/.sayfirst/quickstart
 total 16
-drwx------ 3 you you  160 Sep 29 01:06 .
-drwx------ 3 you you   60 Sep 29 01:06 ..
--rw------- 1 you you    0 Sep 29 01:06 daemon.lock
--rw------- 1 you you   76 Sep 29 01:06 daemon.log
--rw------- 1 you you  260 Sep 29 01:06 daemon.run.json
--rw------- 1 you you  598 Sep 29 01:06 daemon.toml
-drwx------ 5 you you  120 Sep 29 01:06 evidence
--rw------- 1 you you 3008 Sep 29 01:06 policy.toml
+drwx------ 3 you you  160 Dec 17 22:53 .
+drwx------ 3 you you   60 Dec 17 22:53 ..
+-rw------- 1 you you    0 Dec 17 22:53 daemon.lock
+-rw------- 1 you you   74 Dec 17 22:53 daemon.log
+-rw------- 1 you you  247 Dec 17 22:53 daemon.run.json
+-rw------- 1 you you  584 Dec 17 22:53 daemon.toml
+drwx------ 5 you you  120 Dec 17 22:53 evidence
+-rw------- 1 you you 3223 Dec 17 22:53 policy.toml
 ```
 
 `daemon.run.json` is what `up` knows about the daemon it started: its pid, the
@@ -138,13 +160,14 @@ back, so two of them never race; the daemon itself does not hold it.
 is and what the three outcomes mean, and it starts with three behaviours so
 that each can be seen without an edit — starting a process (`process.spawn`)
 is allowed, opening a URL (`net.egress`, what `--pack http-client` asks about)
-waits for a person, and opening a database (`database.open`) is named by no
+waits for a person, for ten minutes at most, and opening a database (`database.open`) is named by no
 rule and is therefore denied. It names your account, because a rule is for the
 principals it names; the daemon learns who is asking from the socket, never
 from the file.
 
 **Running the command again never writes over it.** A second `up --quickstart`
-finds the daemon it started and says `SayFirst Control Plane already running`;
+finds the daemon it started and says `SayFirst Control Plane already running`
+(and prints the same lines about it, without the `wrote:` ones);
 after a `down` it starts again on the files as you left them. A file is only
 ever written when it is missing — delete `policy.toml` to get the starter back.
 A policy the daemon cannot read is the daemon's own refusal
@@ -167,7 +190,30 @@ hello
 
 The program ran with the boundary in front of `subprocess`: before the process
 was started the control plane was asked, it answered `allow`, and it recorded
-that. Three things in that line are worth a sentence each.
+that. What the control plane says about itself and what it recorded, read back
+from it:
+
+```console
+$ sayfirstd status
+verified: true (server_uid 1000, expected 1000)
+contract generation: 2 (supported: 2, 1)
+integrity grade: observability (the caller can write the store; the chain detects accidental corruption only)
+grade re-evaluation interval: 30 seconds
+privacy provider: none (captured content is recorded as given)
+evidence emission: delivering
+$ sayfirst evidence history --scope local --from 1 --all
+1 composition daemon 62ead2c62f450bb9521c449daaf39dfe0a2e5d2da2e6bfa17c42eb09a3b6b4bd
+2 grade f7d8d146-05a0-43be-9ff4-8bad73d4bc99 e06d7275774518a6850adf8b7ba66b7717ad0511c06d3478f95774adb8311d0c
+3 grade 698f0e51-ae5e-4b9f-b0f2-ebb2a8d041f6 671522353a1cd63286b4290e6df9127bd9e1505e77243554e4840cd805c7d80e
+4 grade 2ab04584-a93b-4944-9dc9-b515171e63c4 d04a8188d3a9ab1ae284da82223046fc98544fdc428784cb5521e8a126399a40
+5 effect 2ab04584-a93b-4944-9dc9-b515171e63c4 00c2b05ccf875e7b62533979d4712aa183410631413f059f041f86968022d8ae
+6 grade 5ceb579c-8b45-452c-a6b5-07838a5c53df 0b88ccd72a00b82f032faee0f67eea12e982ab740fabb154c5325a183ccd54cf
+7 grade 4c0504da-15c2-4928-b1e4-665e16477bff c6b2ef3f86ea90f6bb78a0820cec3acd126e149fc7b118e43d25da55645385fb
+next_from: none
+```
+
+Each `effect` line is one decision about one governed call. Three things in
+that command are worth a sentence each.
 
 - **`--pack subprocess` is an instrumentation pack, not a policy.** A pack says
   *which calls are asked about* — here, starting a process, under the
@@ -227,28 +273,6 @@ imported: 1.0 MB
   A `python` the shell cannot find is refused (`64`), and the refusal says the
   same PATH has a `python3`.
 
-What the control plane recorded, read back from it:
-
-```console
-$ sayfirstd status
-verified: true (server_uid 1000, expected 1000)
-contract generation: 2 (supported: 2, 1)
-integrity grade: observability (the caller can write the store; the chain detects accidental corruption only)
-grade re-evaluation interval: 30 seconds
-privacy provider: none (captured content is recorded as given)
-evidence emission: delivering
-$ sayfirst evidence history --scope local --from 1 --all
-1 composition daemon b7e07cc5149332bda660b2bfd874409cc3c43c3fcc545bcdfe434eeca08d7992
-2 grade 5ca3ce19-2d93-44de-839a-a25148efacc4 8e500b2d2f634f07ed10e70b769b0d170821bd07d9121c5fcdabbb914fdf4d66
-3 grade bc12e161-76be-4939-80d2-711c7ba145d8 614359e106f698383cc7da518ebd5714be580e70acf0ae9e3b9141b40a83ecb4
-4 effect bc12e161-76be-4939-80d2-711c7ba145d8 effeb84e48ae71368bd796198d1a49c256c4f7c381f72d11d3e7dc5567355d5e
-5 grade 8abbfb3c-a3b1-4ca1-8f74-fc732ffa7caa c5a7e9be2d2af3fd0dbb3d691caa7a4019a06dcf1dea34417acece0cb91753ea
-6 grade 8af05baa-2b94-47f9-acdc-3d9dbd51850e 55e018d5ba3cfd56f7e812351b3a6762bb3006e0209eaf30a27cb722c008167a
-next_from: none
-```
-
-Each `effect` line is one decision about one governed call.
-
 ## 4. Change the policy
 
 Open `~/.sayfirst/quickstart/policy.toml`, find the rule for `process.spawn`,
@@ -259,7 +283,7 @@ is restarted; the daemon reads the file when it decides.
 $ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
 Traceback (most recent call last):
   …
-sayfirst_boundary.errors.Denied: denied: process.spawn (policy_denies, 47339de8-e6c3-4b2f-8c91-7eaa6a53aa26)
+sayfirst_boundary.errors.Denied: denied: process.spawn (policy_denies, ef835d3e-bf32-4ea3-aad5-2001e479c7b9)
 $ echo $?
 1
 ```
@@ -277,7 +301,7 @@ Now `outcome = "suspend"`:
 $ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
 Traceback (most recent call last):
   …
-sayfirst_boundary.errors.Suspended: suspended: process.spawn awaits approval 93684c01-f9e8-4f27-9ad8-6c2be85306c5
+sayfirst_boundary.errors.Suspended: suspended: process.spawn awaits approval bea4e149-b949-41ab-afd5-2df4d0f775fb
 $ echo $?
 5
 ```
@@ -285,31 +309,31 @@ $ echo $?
 Nothing ran, and a person is being waited for. Read the wait, then end it:
 
 ```console
-$ sayfirst approvals show --approval 93684c01-f9e8-4f27-9ad8-6c2be85306c5 --scope local
-approval: 93684c01-f9e8-4f27-9ad8-6c2be85306c5
-decision: ace43a8a-88ad-4907-8e91-4e978af85604
+$ sayfirst approvals show --approval bea4e149-b949-41ab-afd5-2df4d0f775fb --scope local
+approval: bea4e149-b949-41ab-afd5-2df4d0f775fb
+decision: 5d3df3fe-6ee4-4036-9e0e-d19cbbfaa8b9
 capability: process.spawn
 scope: local
 requested_by: user you (uid 1000)
 rule: local-processes-run
 arguments_digest: sha256:5ac49af9d62ef8e8247baca710665642b23b7ab674e631ebb2a23b2e831c3fbd
 state: pending
-requested_at: 2026-09-28T23:06:51.035245Z
-deadline: 2026-09-28T23:11:51.035245Z
+requested_at: 2026-12-17T21:53:33.050775Z
+deadline: 2026-12-17T21:58:33.050775Z
 resolved_at: not stated
 reason: not stated
-$ sayfirst approvals approve --approval 93684c01-f9e8-4f27-9ad8-6c2be85306c5 --scope local --reason "checked by hand"
-approval: 93684c01-f9e8-4f27-9ad8-6c2be85306c5
-decision: ace43a8a-88ad-4907-8e91-4e978af85604
+$ sayfirst approvals approve --approval bea4e149-b949-41ab-afd5-2df4d0f775fb --scope local --reason "checked by hand"
+approval: bea4e149-b949-41ab-afd5-2df4d0f775fb
+decision: 5d3df3fe-6ee4-4036-9e0e-d19cbbfaa8b9
 capability: process.spawn
 scope: local
 requested_by: user you (uid 1000)
 rule: local-processes-run
 arguments_digest: sha256:5ac49af9d62ef8e8247baca710665642b23b7ab674e631ebb2a23b2e831c3fbd
 state: approved
-requested_at: 2026-09-28T23:06:51.035245Z
-deadline: 2026-09-28T23:11:51.035245Z
-resolved_at: 2026-09-28T23:06:51.216909Z
+requested_at: 2026-12-17T21:53:33.050775Z
+deadline: 2026-12-17T21:58:33.050775Z
+resolved_at: 2026-12-17T21:53:37.824525Z
 reason: checked by hand
 person: user:you
 $ sayfirst instrument run --pack subprocess --scope local -- python3 my_agent.py
@@ -356,7 +380,7 @@ signature are involved, so it does not say the bundle is authentic or complete.
 
 ```console
 $ sayfirst-daemon down
-SayFirst Control Plane stopped (pid 741184)
+SayFirst Control Plane stopped (pid 3606755)
 policy and evidence are kept under ~/.sayfirst/quickstart
 ```
 
@@ -425,23 +449,23 @@ verified: true (server_uid 1000, expected 1000)
 outcome: allow
 reason: policy_allows
 capability: process.spawn in scope local
-decision: 86c6debb-715a-4f28-9aa8-75026a395f48 at 2026-09-28T23:06:52.489393Z
-policy version: sha256:efc1746cea9b50cb31aa5c9f08de996cbefabc34a09d4250d8b68f67c709a5dc
+decision: 377bc601-9936-4d59-abc6-7b5c8f91c5a6 at 2026-12-17T21:53:52.315463Z
+policy version: sha256:4ee252b57c83331692b60ecb4adcf2a47347a98df7b8f2d0286e2862ce4ce056
 $ sayfirst ask --capability net.egress
 verified: true (server_uid 1000, expected 1000)
 outcome: suspend
 reason: policy_requires_review
 capability: net.egress in scope local
-decision: 30fac8bc-d1a1-4058-a7c4-1ff62e4db58d at 2026-09-28T23:06:52.574755Z
-policy version: sha256:efc1746cea9b50cb31aa5c9f08de996cbefabc34a09d4250d8b68f67c709a5dc
-approval: 335902ec-3ece-4b06-8856-9d45ef78e2e2
+decision: 2a9e6aae-6884-488c-8d21-08b572b14311 at 2026-12-17T21:53:52.392154Z
+policy version: sha256:4ee252b57c83331692b60ecb4adcf2a47347a98df7b8f2d0286e2862ce4ce056
+approval: e773a039-050d-48d1-a051-f1f044dd1240
 $ sayfirst ask --capability database.open
 verified: true (server_uid 1000, expected 1000)
 outcome: deny
 reason: policy_absent
 capability: database.open in scope local
-decision: e2791157-0385-4a79-86d0-abfb97cd83b4 at 2026-09-28T23:06:52.655469Z
-policy version: sha256:efc1746cea9b50cb31aa5c9f08de996cbefabc34a09d4250d8b68f67c709a5dc
+decision: 9ca4e020-1e1e-4575-9573-d5d1a6ed9e1b at 2026-12-17T21:53:52.469119Z
+policy version: sha256:4ee252b57c83331692b60ecb4adcf2a47347a98df7b8f2d0286e2862ce4ce056
 ```
 
 The first line of each says the daemon proved who it is: the socket's owner is
@@ -452,22 +476,22 @@ rule saying no.
 One decision, explained in the daemon's own words and traced into the chain:
 
 ```console
-$ sayfirst explain --scope local --decision 86c6debb-715a-4f28-9aa8-75026a395f48
-decision_ref: 86c6debb-715a-4f28-9aa8-75026a395f48
+$ sayfirst explain --scope local --decision 377bc601-9936-4d59-abc6-7b5c8f91c5a6
+decision_ref: 377bc601-9936-4d59-abc6-7b5c8f91c5a6
 scope: local
 capability: process.spawn
 outcome: allow
 reason: policy_allows
 rule_id: local-processes-run
-policy_version: sha256:efc1746cea9b50cb31aa5c9f08de996cbefabc34a09d4250d8b68f67c709a5dc
-decided_at: 2026-09-28T23:06:52.489393Z
+policy_version: sha256:4ee252b57c83331692b60ecb4adcf2a47347a98df7b8f2d0286e2862ce4ce056
+decided_at: 2026-12-17T21:53:52.315463Z
 …
-$ sayfirst trace --scope local --decision 86c6debb-715a-4f28-9aa8-75026a395f48 | tail -1
-chain: sequence 23, entry_hash ee313608e9c4f09b747c7ec9ac5d817e0945bbeb7b9f267f76f1d2c2c4e935d5, grade observability
+$ sayfirst trace --scope local --decision 377bc601-9936-4d59-abc6-7b5c8f91c5a6 | tail -1
+chain: sequence 37, entry_hash 8cc79830b77306fed61c11b7b30ec93bcd9dddec8b115b81a52adfa2063708b2, grade observability
 ```
 
 Every read is itself recorded: `history`, `explain`, `trace` and `export` each
-append an entry to the chain, so one extra command of yours adds one entry.
+append entries to the chain, so reading it back makes it longer.
 
 Prose output shows every value the control plane or a file supplied with the
 characters a terminal would obey written out instead: control characters
@@ -505,7 +529,9 @@ chain: intact
 coverage: unknown
 issue: coverage_unknown
 verification: intact
-saved: bundle.json (29 entries)
+saved: bundle.json (46 entries)
+$ echo $?
+7
 ```
 
 ### A closed epoch, verified
@@ -516,21 +542,21 @@ the `recovery` entry just before the next `composition`:
 
 ```console
 $ sayfirst evidence history --scope local --from 1 --all | grep -E 'recovery|composition'
-1 composition daemon b7e07cc5149332bda660b2bfd874409cc3c43c3fcc545bcdfe434eeca08d7992
-19 recovery daemon f36c43ff25d8a0c15b64dd55a089127fcab352ffa056420c536314ad63c76a3b
-20 composition daemon 17c41de74accb1d7b03bf8864229f370c446623d9f528eae1f5387c22cb6463e
+1 composition daemon 62ead2c62f450bb9521c449daaf39dfe0a2e5d2da2e6bfa17c42eb09a3b6b4bd
+32 recovery daemon 4f3cfe92bf2de0c79fae1e9f039e6c3a4b7defa6200e98bc35ea22912f8ac6be
+33 composition daemon dadb228c9f6b35835e081cc2132b4ece642fa2183efeb94a05f152630ab60034
 ```
 
 Export up to that entry with `--to`:
 
 ```console
-$ sayfirst evidence export --scope local --from 1 --to 19 --out closed.json
+$ sayfirst evidence export --scope local --from 1 --to 32 --out closed.json
 local_check: unverifiable
 manifest: recomputes
 chain: intact
 coverage: complete
 verification: intact
-saved: closed.json (19 entries)
+saved: closed.json (32 entries)
 ```
 
 Coverage is `complete` — every entry the bundle carries lies in an epoch the daemon closed (the bundle says so itself, and nothing here checks that nothing was cut from its end) — and the check still says
@@ -544,26 +570,45 @@ to the suspension's own entry, before anyone answered it (`sayfirst trace` on
 the suspended decision names its sequence):
 
 ```console
-$ sayfirst evidence export --scope local --from 1 --to 10 --out quiet.json
+$ sayfirst evidence export --scope local --from 1 --to 15 --out quiet.json
 local_check: confirmed
 manifest: recomputes
 chain: intact
 coverage: complete
 verification: intact
-saved: quiet.json (10 entries)
+saved: quiet.json (15 entries)
 ```
 
 The epoch `up` opened in this section is still open, so a range inside it is
 `coverage: unknown` until the next `down` closes it.
 
 `sayfirst evidence exports DIRECTORY` re-verifies every saved bundle with the contract
-distribution alone, no daemon needed, and exits with the worst result among them:
-`6` if any bundle holds a finding (a broken chain, a missing sequence, a gap
+distribution alone, no daemon needed, and exits with the worst result among them. Here the first two cannot be concluded, so
+the answer is `7`:
+
+```console
+$ sayfirst evidence exports .
+bundle.json local 1..46 served:intact local:unverifiable
+closed.json local 1..32 served:intact local:unverifiable
+quiet.json local 1..15 served:intact local:confirmed
+$ echo $?
+7
+```
+
+The exit is `6` if any bundle holds a finding (a broken chain, a missing sequence, a gap
 declared as a loss of records, a manifest that does not recompute, a rederivation
 that differs), else `7` if any file is not a bundle or cannot be read, if a
 bundle cannot be concluded, or if the directory holds no bundle, else `0`.
-An export never writes over a file: naming one that exists is refused (`64`). It is
-created readable by its owner only, whatever the umask: mode `0600`, or narrower
+An export never writes over a file: naming one that exists is refused (`64`):
+
+```console
+$ sayfirst evidence export --scope local --from 1 --to 15 --out quiet.json
+refusing to overwrite: quiet.json
+$ echo $?
+64
+```
+
+A new one is created readable by its owner only, whatever the umask: mode `0600`, or narrower
 when the umask also removes the owner's own bits.
 
 ## 8. A control plane of your own

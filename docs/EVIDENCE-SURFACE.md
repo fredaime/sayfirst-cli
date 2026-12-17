@@ -8,7 +8,8 @@ this note now records what shipped rather than proposing it — without deciding
 Q-B, Q-C or Q-E or reopening Q-D.
 
 **Contract reads.** Use the contract distribution's declared operations and
-socket binding, with verified peer identity and negotiated generation. Every
+socket binding, with verified peer identity and the contract generation the
+client speaks (generation 2 only since 0.4.0, with no fall back to 1). Every
 read requires an explicit scope; the writer's `local` default does not apply.
 
 | Command | Contract operation | Returned document |
@@ -86,7 +87,8 @@ means no context, and the coverage is honestly unknown »).
 2. **Transport and scenarios:** the three reads — `read_decision`,
    `read_evidence`, `export_evidence` — and `read_policy_status` were added to
    the transport wrapper and the binding client in the control plane
-   repository, generation negotiation and peer verification unchanged.
+   repository, generation negotiation and peer verification unchanged (0.4.0
+   speaks generation 2 only and negotiates nothing).
 3. **`exports`:** `evidence export --scope S --from N [--to M] --out FILE`
    refuses to overwrite, saves the served bundle, then checks it locally with
    the contract's verifier — exit is the local check's 0/6/7. A bundle whose
