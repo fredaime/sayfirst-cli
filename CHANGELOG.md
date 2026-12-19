@@ -6,6 +6,9 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- `CONTRIBUTING.md` and `GOVERNANCE.md` are added, each pointing at the project's one
+  document in the control plane repository rather than copying it (article 0), with what holds
+  in this repository: the sign-off, the request for comments, the gate and private reporting.
 - The README is reorganised. The quickstart comes first, with `uv tool install
   sayfirst` as the install. A new section states the security audit of 0.3.3,
   what 0.4.0 fixed and its three most serious open limits. The page on the index changes with
