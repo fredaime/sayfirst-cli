@@ -6,6 +6,11 @@ declares; a release with no section fails the gate.
 
 ## Unreleased
 
+- `CODE_OF_CONDUCT.md` points to the project's code of conduct, kept in the
+  control plane. The contact address is contact@fredaime.com in the
+  `authors` of both distributions, in `TRADEMARKS.md` and in the publication
+  checklist. Releases up to 0.4.0 keep the address they were published with.
+
 - The README is reorganised. The quickstart comes first, with `uv tool install
   sayfirst` as the install. A new section states the security audit of 0.3.3,
   what 0.4.0 fixed and its three most serious open limits. The page on the index changes with
