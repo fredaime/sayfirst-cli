@@ -36,7 +36,7 @@ link to that repository, and it is what kept this paragraph from being written
 early.
 
 A question about using the name goes to the lead, at
-**frederic.aime@gmail.com**.
+**contact@fredaime.com**.
 
 ## What the terms say, in one line
 
